@@ -1,0 +1,53 @@
+% ==============================================================================
+% HexDispatch & Smart Triage AI - High-ATS SDE Resume Entries
+% Tailored for Software Development Engineer (SDE / Backend / Distributed Systems)
+% Format matches: \entry{Title}{Date}, \entry{Tech}{GitHub}, \begin{itemize} ... \end{itemize} \gap
+% ==============================================================================
+
+% ------------------------------------------------------------------------------
+% OPTION 1: HEXDISPATCH (PRIMARY SDE PORTFOLIO PROJECT)
+% Keywords: Distributed Systems, Microservices, TypeScript, Fastify, Apache Kafka,
+%           Redis, PostgreSQL, Docker, Uber H3, Kuhn-Munkres, Concurrency, ACID,
+%           Transactional Outbox, Distributed Sagas, Idempotency, Double-Entry Ledger
+% ------------------------------------------------------------------------------
+
+\entry{\textbf{HexDispatch: Distributed Ride Dispatch Engine \& City Simulator}}{\textcolor{MidnightBlue}{Sep 2026 -- Nov 2026}}
+\entry{\textit{TypeScript, Node.js, Fastify, Apache Kafka, Redis, PostgreSQL, Docker, Uber H3, Vitest, CI/CD}}{\href{https://github.com/Adxrsh-17/HexDispatch}{\textit{GitHub}}}
+\begin{itemize}
+    \item Architected a 5-microservice distributed ride-dispatch platform (Fastify, PostgreSQL, Kafka, Redis) leveraging \textbf{Uber H3} spatial sharding and space-time windowed \textbf{Kuhn-Munkres (Hungarian)} bipartite matching, delivering \textbf{+10.1\% completed trips} (+56 rides/run, 100\% win rate) and reducing 95th-percentile wait times by \textbf{103.3\,s} over greedy baselines across a 30-seed bootstrap benchmark ($B = 10,000$).
+    \item Designed an asynchronous \textbf{Distributed Payment Saga} with content-derived idempotency keys and an immutable \textbf{Double-Entry General Ledger} ($\sum \text{Debits} \equiv \sum \text{Credits}$), achieving \textbf{100\% zero-loss settlement} under 25\% injected PSP timeout faults, backed by a non-blocking PostgreSQL \textbf{Transactional Outbox} (\texttt{FOR UPDATE SKIP LOCKED}).
+    \item Engineered atomic driver claims via single-step \textbf{Redis Lua scripts} eliminating double-assignments under concurrent cycles, an \textbf{EWMA surge-pricing control loop} with $k$-ring spatial blending, and a \textbf{Kinematic Trust Engine} detecting adversarial GPS spoofing with \textbf{92.5\% detection rate}, backed by \textbf{290 automated Vitest} test suites in CI.
+\end{itemize}
+\gap
+
+% ------------------------------------------------------------------------------
+% OPTION 2: SMART TRIAGE AI (REFINED HIGH-ATS SDE-FOCUSED VERSION)
+% Shifts focus from pure AI prompting to high-reliability backend engineering:
+% Distributed microservices, consensus invariants, state machines, API performance,
+% FHIR R4 interoperability, and property-based automated testing.
+% ------------------------------------------------------------------------------
+
+\entry{\textbf{Smart Triage AI: Hybrid Clinical Decision-Support Platform}}{\textcolor{MidnightBlue}{May 2026 -- Sep 2026}}
+\entry{\textit{Python, FastAPI, LangGraph, PostgreSQL, Pinecone, HL7 FHIR R4, Docker, PyTest, CI/CD}}{\href{https://github.com/Adxrsh-17/agentic-triage-system}{\textit{GitHub}}}
+\begin{itemize}
+    \item Architected a resilient 7-node \textbf{LangGraph} state-machine microservice with a 3-tier cascaded fallback hierarchy (Infermedica REST $\rightarrow$ Groq LLaMA-3.3-70B $\rightarrow$ offline deterministic rules), featuring an $O(1)$ sub-millisecond resuscitation fast-path (\textbf{0.42\,ms latency}, 99.99\% reduction) and 100\% human-in-the-loop emergency gating.
+    \item Engineered an ``Escalate-Never-Downgrade'' consensus invariant ($\text{FinalAcuity} = \min(\text{Rules}, \text{LLM})$) with windowed \textbf{NegEx} clinical negation parsing, achieving \textbf{100\% emergency precision} (zero false-negative safety drops) and $\kappa_w = 0.8145$ quadratic weighted agreement across 150 clinical vignettes.
+    \item Built high-throughput \textbf{FastAPI} REST endpoints streaming standardized \textbf{HL7 FHIR R4} Transaction Bundles and SBAR physician handoffs, integrating 384-dimensional dense vector memory (Pinecone, \textbf{23.8\,ms retrieval}) validated across \textbf{99 automated PyTest} and property-based test suites.
+\end{itemize}
+\gap
+
+% ------------------------------------------------------------------------------
+% SDE ATS KEYWORD MATCHING SCORECARD:
+% ------------------------------------------------------------------------------
+% Core CS & Distributed Systems: Distributed Systems, Microservices, Concurrency,
+%                                Atomic Operations, Race Conditions, Optimistic Locking,
+%                                Finite State Machine (FSM), Fault Tolerance, Chaos Injection.
+% Databases & Storage:           PostgreSQL, Redis (Lua Scripting), ACID Transactions,
+%                                Append-Only Ledger, Transactional Outbox.
+% Messaging & Queues:            Apache Kafka, Event-Driven Architecture, Idempotency,
+%                                Consumer Groups, Partition Sharding.
+% Algorithms & Performance:      Combinatorial Optimization, Bipartite Matching,
+%                                Kuhn-Munkres / Hungarian Algorithm, Uber H3 Spatial Indexing,
+%                                EWMA Control Loop, Sub-Millisecond Latency.
+% Testing & DevOps:              Vitest, PyTest, CI/CD Pipelines, Docker, Testcontainers,
+%                                Property-Based Testing, 290+ Automated Tests.
