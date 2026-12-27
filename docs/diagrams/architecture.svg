@@ -1,0 +1,205 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="636" viewBox="0 0 1200 636" role="img" aria-label="HexDispatch modular system architecture">
+  <defs>
+    <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto">
+      <path d="M0 0.8 L7.5 4 L0 7.2 z" fill="#6E7681"/>
+    </marker>
+    <marker id="arr-gold" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto">
+      <path d="M0 0.8 L7.5 4 L0 7.2 z" fill="#E5A00D"/>
+    </marker>
+  </defs>
+
+  <!-- Outer blueprint frame -->
+  <rect x="0.5" y="0.5" width="1199" height="635" rx="8" fill="#0F1115" stroke="#262B35" stroke-width="1"/>
+
+  <!-- Header bar -->
+  <rect x="1" y="1" width="1198" height="44" rx="7.5" fill="#13171E"/>
+  <line x1="0" y1="45" x2="1200" y2="45" stroke="#262B35" stroke-width="1"/>
+  <rect x="24" y="18" width="10" height="10" rx="1.5" fill="#E5A00D"/>
+  <text x="44" y="27" fill="#F0F3F6" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="0.8">HEXDISPATCH — SYSTEM ARCHITECTURE</text>
+  <text x="1176" y="27" text-anchor="end" fill="#6E7681" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="10">Auth: JWT + x-internal-token  |  Trace: W3C traceparent  |  Isolation: 1 DB / service</text>
+
+  <!-- Horizontal lane separators + left gutter -->
+  <line x1="68" y1="45" x2="68" y2="635" stroke="#1E232B" stroke-width="1"/>
+  <line x1="0" y1="186" x2="1200" y2="186" stroke="#1E232B" stroke-width="1"/>
+  <line x1="0" y1="364" x2="1200" y2="364" stroke="#1E232B" stroke-width="1"/>
+  <line x1="0" y1="482" x2="1200" y2="482" stroke="#1E232B" stroke-width="1"/>
+
+  <!-- Lane labels (vertical rotated) -->
+  <g fill="#6E7681" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5" font-weight="700" letter-spacing="1.4" text-anchor="middle">
+    <text transform="translate(38, 116) rotate(-90)">EDGE</text>
+    <text transform="translate(38, 275) rotate(-90)">SERVICES</text>
+    <text transform="translate(38, 423) rotate(-90)">EVENT BUS</text>
+    <text transform="translate(38, 558) rotate(-90)">DATA &amp; LIBS</text>
+  </g>
+
+  <!-- ==================== LANE 1: EDGE ==================== -->
+  <!-- Rider & Driver Clients -->
+  <rect x="96" y="68" width="196" height="44" rx="4" fill="#14181F" stroke="#2D3440" stroke-width="1"/>
+  <text x="112" y="87" fill="#F0F3F6" font-family="-apple-system, 'Segoe UI', Inter, sans-serif" font-size="13" font-weight="600">Rider Client</text>
+  <text x="112" y="102" fill="#8B949E" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">REST · Idempotency-Key</text>
+
+  <rect x="96" y="120" width="196" height="44" rx="4" fill="#14181F" stroke="#2D3440" stroke-width="1"/>
+  <text x="112" y="139" fill="#F0F3F6" font-family="-apple-system, 'Segoe UI', Inter, sans-serif" font-size="13" font-weight="600">Driver Client</text>
+  <text x="112" y="154" fill="#8B949E" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">WebSocket · GPS &amp; Offers</text>
+
+  <!-- API Gateway -->
+  <rect x="356" y="68" width="548" height="96" rx="4" fill="#161B22" stroke="#3D4553" stroke-width="1.2"/>
+  <rect x="356" y="68" width="548" height="2.5" fill="#E5A00D"/>
+  <text x="376" y="96" fill="#F0F3F6" font-family="-apple-system, 'Segoe UI', Inter, sans-serif" font-size="16" font-weight="700">API Gateway</text>
+  <rect x="490" y="81" width="50" height="19" rx="3" fill="#202631" stroke="#343C49" stroke-width="1"/>
+  <text x="515" y="94" text-anchor="middle" fill="#E5A00D" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="10" font-weight="700">:3000</text>
+  <text x="886" y="94" text-anchor="end" fill="#6E7681" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">PUBLIC ENTRY</text>
+  <line x1="376" y1="109" x2="884" y2="109" stroke="#232933" stroke-width="1"/>
+  <text x="376" y="130" fill="#C9D1D9" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="10.2">JWT verification  ·  Per-user rate limit  ·  WS room fan-out</text>
+  <text x="376" y="149" fill="#8B949E" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.8">Injects x-internal-token, x-user-id / role, and W3C traceparent</text>
+
+  <!-- Observability -->
+  <rect x="936" y="68" width="236" height="96" rx="4" fill="#14181F" stroke="#2D3440" stroke-width="1"/>
+  <text x="954" y="94" fill="#F0F3F6" font-family="-apple-system, 'Segoe UI', Inter, sans-serif" font-size="14" font-weight="600">Observability</text>
+  <line x1="954" y1="106" x2="1154" y2="106" stroke="#232933" stroke-width="1"/>
+  <text x="954" y="126" fill="#C9D1D9" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="10">Prometheus  :9090  /metrics</text>
+  <text x="954" y="145" fill="#8B949E" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="10">Grafana     :3030  ·  OTLP/HTTP</text>
+
+  <!-- Edge arrows -->
+  <line x1="292" y1="90" x2="350" y2="90" stroke="#6E7681" stroke-width="1.4" marker-end="url(#arr)"/>
+  <text x="321" y="83" text-anchor="middle" fill="#6E7681" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="8.5">HTTPS</text>
+  <line x1="292" y1="142" x2="350" y2="142" stroke="#6E7681" stroke-width="1.4" marker-end="url(#arr)"/>
+  <text x="321" y="135" text-anchor="middle" fill="#6E7681" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="8.5">WS</text>
+
+  <!-- ==================== LANE 2: MICROSERVICES ==================== -->
+  <!-- Shared orthogonal bus line from Gateway -->
+  <line x1="630" y1="164" x2="630" y2="202" stroke="#6E7681" stroke-width="1.4"/>
+  <line x1="192" y1="202" x2="630" y2="202" stroke="#6E7681" stroke-width="1.4"/>
+  <text x="412" y="196" text-anchor="middle" fill="#8B949E" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="8.5">x-internal-token + traceparent</text>
+  <line x1="192" y1="202" x2="192" y2="218" stroke="#6E7681" stroke-width="1.4" marker-end="url(#arr)"/>
+  <line x1="412" y1="202" x2="412" y2="218" stroke="#6E7681" stroke-width="1.4" marker-end="url(#arr)"/>
+  <line x1="630" y1="202" x2="630" y2="218" stroke="#E5A00D" stroke-width="1.4" marker-end="url(#arr-gold)"/>
+
+  <!-- 5 uniform modular service cards: width=204, gap=14, start x=96 -> ends 1172 -->
+  <!-- 1. core-api -->
+  <g transform="translate(96, 224)">
+    <rect width="204" height="114" rx="4" fill="#14181F" stroke="#2D3440" stroke-width="1"/>
+    <text x="14" y="24" fill="#F0F3F6" font-family="-apple-system, 'Segoe UI', Inter, sans-serif" font-size="14" font-weight="700">core-api</text>
+    <rect x="148" y="10" width="44" height="18" rx="3" fill="#1E242E"/>
+    <text x="170" y="22.5" text-anchor="middle" fill="#C9D1D9" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">:3001</text>
+    <line x1="14" y1="36" x2="190" y2="36" stroke="#232933" stroke-width="1"/>
+    <text x="14" y="55" fill="#C9D1D9" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">Auth &amp; refresh rotation</text>
+    <text x="14" y="72" fill="#8B949E" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">Trip state machine (FSM)</text>
+    <text x="14" y="89" fill="#8B949E" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">Real fare in trip events</text>
+    <text x="14" y="104" fill="#6E7681" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9">Transactional outbox</text>
+  </g>
+
+  <!-- 2. location -->
+  <g transform="translate(314, 224)">
+    <rect width="204" height="114" rx="4" fill="#14181F" stroke="#2D3440" stroke-width="1"/>
+    <text x="14" y="24" fill="#F0F3F6" font-family="-apple-system, 'Segoe UI', Inter, sans-serif" font-size="14" font-weight="700">location</text>
+    <rect x="148" y="10" width="44" height="18" rx="3" fill="#1E242E"/>
+    <text x="170" y="22.5" text-anchor="middle" fill="#C9D1D9" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">:3002</text>
+    <line x1="14" y1="36" x2="190" y2="36" stroke="#232933" stroke-width="1"/>
+    <text x="14" y="55" fill="#C9D1D9" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">H3 res-8 cell index</text>
+    <text x="14" y="72" fill="#8B949E" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">Atomic Lua cell move</text>
+    <text x="14" y="89" fill="#8B949E" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">Nearby radius search</text>
+    <text x="14" y="104" fill="#6E7681" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9">Trust anomaly rules</text>
+  </g>
+
+  <!-- 3. dispatch (primary core module) -->
+  <g transform="translate(532, 224)">
+    <rect width="204" height="114" rx="4" fill="#161B22" stroke="#3D4553" stroke-width="1.2"/>
+    <rect width="204" height="2.5" fill="#E5A00D"/>
+    <text x="14" y="24" fill="#F0F3F6" font-family="-apple-system, 'Segoe UI', Inter, sans-serif" font-size="14" font-weight="700">dispatch</text>
+    <rect x="148" y="10" width="44" height="18" rx="3" fill="#252015" stroke="#5A4416" stroke-width="0.8"/>
+    <text x="170" y="22.5" text-anchor="middle" fill="#E5A00D" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">:3003</text>
+    <line x1="14" y1="36" x2="190" y2="36" stroke="#232933" stroke-width="1"/>
+    <text x="14" y="55" fill="#C9D1D9" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">2 s Hungarian matcher</text>
+    <text x="14" y="72" fill="#8B949E" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">Greedy fallback + retry</text>
+    <text x="14" y="89" fill="#8B949E" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">Redis Lua claim lock</text>
+    <text x="14" y="104" fill="#6E7681" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9">Stalled sweep + outbox</text>
+  </g>
+
+  <!-- 4. pricing -->
+  <g transform="translate(750, 224)">
+    <rect width="204" height="114" rx="4" fill="#14181F" stroke="#2D3440" stroke-width="1"/>
+    <text x="14" y="24" fill="#F0F3F6" font-family="-apple-system, 'Segoe UI', Inter, sans-serif" font-size="14" font-weight="700">pricing</text>
+    <rect x="148" y="10" width="44" height="18" rx="3" fill="#1E242E"/>
+    <text x="170" y="22.5" text-anchor="middle" fill="#C9D1D9" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">:3004</text>
+    <line x1="14" y1="36" x2="190" y2="36" stroke="#232933" stroke-width="1"/>
+    <text x="14" y="55" fill="#C9D1D9" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">EWMA surge smoothing</text>
+    <text x="14" y="72" fill="#8B949E" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">Neighbor cell blending</text>
+    <text x="14" y="89" fill="#8B949E" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">Rate clamp + hysteresis</text>
+    <text x="14" y="104" fill="#6E7681" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9">Fare quotes API</text>
+  </g>
+
+  <!-- 5. payment -->
+  <g transform="translate(968, 224)">
+    <rect width="204" height="114" rx="4" fill="#14181F" stroke="#2D3440" stroke-width="1"/>
+    <text x="14" y="24" fill="#F0F3F6" font-family="-apple-system, 'Segoe UI', Inter, sans-serif" font-size="14" font-weight="700">payment</text>
+    <rect x="148" y="10" width="44" height="18" rx="3" fill="#1E242E"/>
+    <text x="170" y="22.5" text-anchor="middle" fill="#C9D1D9" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">:3005</text>
+    <line x1="14" y1="36" x2="190" y2="36" stroke="#232933" stroke-width="1"/>
+    <text x="14" y="55" fill="#C9D1D9" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">Atomic event + saga txn</text>
+    <text x="14" y="72" fill="#8B949E" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">Idempotent PSP client</text>
+    <text x="14" y="89" fill="#8B949E" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">Out-of-order callbacks</text>
+    <text x="14" y="104" fill="#6E7681" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9">Double-entry ledger</text>
+  </g>
+
+  <!-- Batch driver fetch connector: dispatch -> location -->
+  <line x1="532" y1="281" x2="521" y2="281" stroke="#E5A00D" stroke-width="1.4" marker-end="url(#arr-gold)"/>
+
+  <!-- ==================== LANE 3: EVENT BUS ==================== -->
+  <rect x="96" y="388" width="1076" height="70" rx="4" fill="#14181F" stroke="#2D3440" stroke-width="1"/>
+  <rect x="96" y="388" width="3" height="70" fill="#E5A00D"/>
+  <text x="116" y="411" fill="#F0F3F6" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="10.5" font-weight="700" letter-spacing="0.6">REDPANDA (KAFKA API :19092)</text>
+  <text x="1156" y="411" text-anchor="end" fill="#6E7681" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">Idempotent producer · Exponential backoff retries · DLQ</text>
+
+  <!-- Topic blocks (flat clean cells) -->
+  <g font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5" text-anchor="middle">
+    <rect x="116" y="423" width="184" height="23" rx="2" fill="#1B2029" stroke="#2D3440" stroke-width="1"/>
+    <text x="208" y="438" fill="#C9D1D9">ride.requested (res-6 key)</text>
+
+    <rect x="308" y="423" width="184" height="23" rx="2" fill="#1B2029" stroke="#2D3440" stroke-width="1"/>
+    <text x="400" y="438" fill="#C9D1D9">trip.state.changed (+fare)</text>
+
+    <rect x="500" y="423" width="152" height="23" rx="2" fill="#1B2029" stroke="#2D3440" stroke-width="1"/>
+    <text x="576" y="438" fill="#C9D1D9">offer.sent / expired</text>
+
+    <rect x="660" y="423" width="136" height="23" rx="2" fill="#1B2029" stroke="#2D3440" stroke-width="1"/>
+    <text x="728" y="438" fill="#C9D1D9">location.updated</text>
+
+    <rect x="804" y="423" width="124" height="23" rx="2" fill="#1B2029" stroke="#2D3440" stroke-width="1"/>
+    <text x="866" y="438" fill="#C9D1D9">trust.flagged</text>
+
+    <rect x="936" y="423" width="220" height="23" rx="2" fill="#1B2029" stroke="#3D4553" stroke-width="1" stroke-dasharray="3 2"/>
+    <text x="1046" y="438" fill="#8B949E">dlq.&lt;consumer-group&gt;</text>
+  </g>
+
+  <!-- Vertical connectors services <-> Redpanda -->
+  <line x1="198" y1="338" x2="198" y2="383" stroke="#6E7681" stroke-width="1.3" marker-end="url(#arr)"/>
+  <line x1="416" y1="338" x2="416" y2="383" stroke="#6E7681" stroke-width="1.3" marker-end="url(#arr)"/>
+  <line x1="622" y1="388" x2="622" y2="343" stroke="#E5A00D" stroke-width="1.3" marker-end="url(#arr-gold)"/>
+  <line x1="646" y1="338" x2="646" y2="383" stroke="#6E7681" stroke-width="1.3" marker-end="url(#arr)"/>
+  <line x1="1070" y1="388" x2="1070" y2="343" stroke="#6E7681" stroke-width="1.3" marker-end="url(#arr)"/>
+
+  <!-- ==================== LANE 4: DATA & SHARED PACKAGES ==================== -->
+  <!-- Postgres 16 -->
+  <rect x="96" y="506" width="446" height="98" rx="4" fill="#14181F" stroke="#2D3440" stroke-width="1"/>
+  <text x="116" y="531" fill="#F0F3F6" font-family="-apple-system, 'Segoe UI', Inter, sans-serif" font-size="14" font-weight="700">PostgreSQL 16</text>
+  <text x="522" y="531" text-anchor="end" fill="#8B949E" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">:5432 · Drizzle ORM</text>
+  <line x1="116" y1="543" x2="522" y2="543" stroke="#232933" stroke-width="1"/>
+  <text x="116" y="564" fill="#C9D1D9" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="10">Isolated DBs:  core  ·  dispatch  ·  pricing  ·  payment</text>
+  <text x="116" y="584" fill="#8B949E" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">Partial outbox indexes  ·  EXPLAIN-tested  ·  Σ debits ≡ Σ credits</text>
+
+  <!-- Redis 7 -->
+  <rect x="560" y="506" width="320" height="98" rx="4" fill="#14181F" stroke="#2D3440" stroke-width="1"/>
+  <text x="580" y="531" fill="#F0F3F6" font-family="-apple-system, 'Segoe UI', Inter, sans-serif" font-size="14" font-weight="700">Redis 7</text>
+  <text x="860" y="531" text-anchor="end" fill="#8B949E" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">:6379 · Lua Scripts</text>
+  <line x1="580" y1="543" x2="860" y2="543" stroke="#232933" stroke-width="1"/>
+  <text x="580" y="564" fill="#C9D1D9" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="10">H3 cell sets · driver:claim:{id}</text>
+  <text x="580" y="584" fill="#8B949E" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">Pub/Sub fan-out · No unsafe fallback</text>
+
+  <!-- Shared packages & simulator -->
+  <rect x="898" y="506" width="274" height="98" rx="4" fill="#14181F" stroke="#2D3440" stroke-width="1"/>
+  <text x="918" y="531" fill="#F0F3F6" font-family="-apple-system, 'Segoe UI', Inter, sans-serif" font-size="14" font-weight="700">Shared Workspace</text>
+  <line x1="918" y1="543" x2="1152" y2="543" stroke="#232933" stroke-width="1"/>
+  <text x="918" y="564" fill="#C9D1D9" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="10">packages/matching · contracts</text>
+  <text x="918" y="584" fill="#8B949E" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">packages/shared · tools/simulator</text>
+</svg>
