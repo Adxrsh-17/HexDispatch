@@ -72,13 +72,6 @@ export class PaymentSagaService {
     const { eventId, payload } = event;
     const { rideId, to } = payload;
 
-    // 1. Natural & Event Deduplication
-    const isProcessed = await this.markEventProcessed(eventId, 'payment_consumer');
-    if (isProcessed) {
-      // Event already processed
-      return;
-    }
-
     switch (to) {
       case 'ASSIGNED': {
         if (typeof payload.fareEstimate !== 'number' || !Number.isFinite(payload.fareEstimate)) {
@@ -86,7 +79,15 @@ export class PaymentSagaService {
             `ASSIGNED event for ride ${rideId} is missing a valid fareEstimate`,
           );
         }
-        await this.startAuthorizeSaga(rideId, payload.fareEstimate);
+        const claimed = await this.claimEventAndUpsertSaga(
+          eventId,
+          'payment_consumer',
+          rideId,
+          'AUTHORIZE',
+          { amountMinorUnits: payload.fareEstimate },
+        );
+        if (!claimed) return;
+        await this.executeAuthorizeStep(rideId, payload.fareEstimate);
         break;
       }
       case 'COMPLETED': {
@@ -97,20 +98,89 @@ export class PaymentSagaService {
           );
         }
         const driverId = payload.driverId ?? undefined;
-        await this.startCaptureSaga(rideId, finalFare, driverId);
+        const claimed = await this.claimEventAndUpsertSaga(
+          eventId,
+          'payment_consumer',
+          rideId,
+          'CAPTURE',
+          { amountMinorUnits: finalFare, driverId },
+        );
+        if (!claimed) return;
+        await this.executeCaptureStep(rideId, finalFare, driverId);
         break;
       }
       case 'CANCELLED_BY_RIDER':
       case 'CANCELLED_BY_DRIVER': {
         const reason = payload.reason ?? to;
         const fee = payload.cancellationFeeMinorUnits ?? 0;
-        await this.startCancellationSaga(rideId, reason, fee);
+        const claimed = await this.claimEventAndUpsertSaga(
+          eventId,
+          'payment_consumer',
+          rideId,
+          'RELEASE',
+          { reason, cancellationFeeMinorUnits: fee },
+        );
+        if (!claimed) return;
+        await this.executeReleaseStep(rideId, fee);
         break;
       }
-      default:
+      default: {
         // Other state transitions (REQUESTED, ARRIVED, IN_PROGRESS) don't require payment actions
+        await this.markEventProcessed(eventId, 'payment_consumer');
         break;
+      }
     }
+  }
+
+  /**
+   * Atomically marks the event processed and upserts the PENDING saga row in one DB transaction.
+   * Returns false when the event was already processed (idempotent no-op).
+   */
+  private async claimEventAndUpsertSaga(
+    eventId: string,
+    consumer: string,
+    rideId: string,
+    step: 'AUTHORIZE' | 'CAPTURE' | 'RELEASE',
+    payload: SagaPayloadData,
+  ): Promise<boolean> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Drizzle transaction type
+    return this.options.db.transaction(async (tx: any) => {
+      const rows = await tx
+        .insert(processedEvents)
+        .values({
+          eventId,
+          consumer,
+          processedAt: new Date(),
+        })
+        .onConflictDoNothing()
+        .returning();
+
+      if (rows.length === 0) {
+        return false;
+      }
+
+      await tx
+        .insert(paymentSagas)
+        .values({
+          rideId,
+          step,
+          state: 'PENDING',
+          attempts: 0,
+          payload,
+          updatedAt: new Date(),
+        })
+        .onConflictDoUpdate({
+          target: paymentSagas.rideId,
+          set: {
+            step,
+            state: 'PENDING',
+            payload,
+            updatedAt: new Date(),
+          },
+        });
+
+      return true;
+    });
   }
 
   private async markEventProcessed(eventId: string, consumer: string): Promise<boolean> {
