@@ -153,5 +153,45 @@ describe('Trip State Machine', () => {
       expect(events.length).toBe(1);
       expect(events[0]!.toState).toBe(finalRide!.status);
     });
+
+    it('includes driverId, fareEstimate, and fareFinal in trip.state.changed outbox payload', async () => {
+      const [driver] = await db
+        .insert(users)
+        .values({
+          email: 'driver-outbox@example.com',
+          passwordHash: 'hash',
+          role: 'DRIVER',
+        })
+        .returning();
+      const driverId = driver!.id;
+      const rideId = await createTestRide('OFFERED', 2);
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Drizzle transaction type
+      await db.transaction((tx: any) =>
+        transitionRide(tx, rideId, 'ASSIGNED', 'DRIVER', 2, { driverId }),
+      );
+
+      const [row] = await db.select().from(outbox).where(eq(outbox.aggregateId, rideId));
+      const payload = (row!.payload as { payload: Record<string, unknown> }).payload;
+      expect(payload.driverId).toBe(driverId);
+      expect(payload.fareEstimate).toBe(650);
+      expect(payload.fareFinal).toBeNull();
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Drizzle transaction type
+      await db.transaction((tx: any) => transitionRide(tx, rideId, 'DRIVER_ARRIVED', 'DRIVER', 3));
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Drizzle transaction type
+      await db.transaction((tx: any) => transitionRide(tx, rideId, 'IN_PROGRESS', 'DRIVER', 4));
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Drizzle transaction type
+      await db.transaction((tx: any) => transitionRide(tx, rideId, 'COMPLETED', 'DRIVER', 5));
+
+      const completedRows = await db.select().from(outbox).where(eq(outbox.aggregateId, rideId));
+      const completed = completedRows.find(
+        (r) => (r.payload as { payload: { to: string } }).payload.to === 'COMPLETED',
+      );
+      const completedPayload = (completed!.payload as { payload: Record<string, unknown> }).payload;
+      expect(completedPayload.driverId).toBe(driverId);
+      expect(completedPayload.fareEstimate).toBe(650);
+      expect(completedPayload.fareFinal).toBe(650);
+    });
   });
 });

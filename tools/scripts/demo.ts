@@ -112,8 +112,13 @@ export async function runDemo(): Promise<void> {
       check(captures.length === 1, 'exactly one CAPTURE exists at the PSP (no double charge)');
       await assertLedgerInvariant(paymentDb.db);
       check(true, 'double-entry ledger invariant holds (debits == credits)');
-      console.log(
-        `   NOTE: captured amount is ${payment?.amountMinorUnits} minor units. trip.state.changed does not carry the fare yet, so the saga uses its placeholder amount. Known gap (Phase 2).`,
+      check(
+        payment?.amountMinorUnits === ride!.fareEstimate,
+        `captured amount (${payment?.amountMinorUnits}) matches core-api fareEstimate (${ride!.fareEstimate})`,
+      );
+      check(
+        Boolean(completed!.payload.driverId),
+        `COMPLETED event carries driverId (${completed!.payload.driverId})`,
       );
     } finally {
       await paymentDb.clean();
