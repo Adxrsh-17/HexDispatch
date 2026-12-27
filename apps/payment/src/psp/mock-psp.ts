@@ -1,10 +1,24 @@
 import { randomUUID } from 'node:crypto';
 
+export interface PspCallbackEvent {
+  eventId: string;
+  pspRef: string;
+  idempotencyKey: string;
+  rideId: string;
+  kind: 'AUTHORIZE' | 'CAPTURE' | 'REFUND' | 'RELEASE';
+  status: 'AUTHORIZED' | 'CAPTURED' | 'REFUNDED' | 'RELEASED' | 'FAILED';
+  amountMinorUnits: number;
+  occurredAt: string;
+}
+
 export interface MockPspConfig {
   seed?: number;
   failureRate?: number; // 0..1
   timeoutRate?: number; // 0..1
   latencyMs?: number;
+  duplicateCallbackRate?: number; // 0..1
+  outOfOrderCallback?: boolean;
+  onCallback?: (event: PspCallbackEvent) => Promise<void> | void;
 }
 
 export interface PspTransactionRecord {
@@ -66,6 +80,7 @@ export class MockPspClient {
   private idempotencyStore = new Map<string, unknown>();
   private transactions = new Map<string, PspTransactionRecord>(); // key: pspRef
   private keyToPspRef = new Map<string, string>(); // idempotencyKey -> pspRef
+  private pendingCallbacks: PspCallbackEvent[] = [];
 
   constructor(private config: MockPspConfig = {}) {
     this.rng = new DeterministicRng(config.seed ?? 42);
@@ -79,7 +94,35 @@ export class MockPspClient {
     this.idempotencyStore.clear();
     this.transactions.clear();
     this.keyToPspRef.clear();
+    this.pendingCallbacks = [];
     this.rng = new DeterministicRng(this.config.seed ?? 42);
+  }
+
+  private async enqueueCallback(event: PspCallbackEvent): Promise<void> {
+    if (!this.config.onCallback) return;
+    this.pendingCallbacks.push(event);
+    if (
+      this.config.duplicateCallbackRate &&
+      this.rng.nextFloat() < this.config.duplicateCallbackRate
+    ) {
+      this.pendingCallbacks.push({ ...event });
+    }
+    if (!this.config.outOfOrderCallback) {
+      await this.flushCallbacks();
+    }
+  }
+
+  /** Delivers buffered callbacks (in reverse order when `outOfOrderCallback` is enabled). */
+  async flushCallbacks(): Promise<number> {
+    if (!this.config.onCallback || this.pendingCallbacks.length === 0) return 0;
+    const batch = this.config.outOfOrderCallback
+      ? [...this.pendingCallbacks].reverse()
+      : [...this.pendingCallbacks];
+    this.pendingCallbacks = [];
+    for (const cb of batch) {
+      await this.config.onCallback(cb);
+    }
+    return batch.length;
   }
 
   private async simulateNetwork(): Promise<void> {
@@ -163,6 +206,16 @@ export class MockPspClient {
       amountMinorUnits: params.amountMinorUnits,
     };
     this.idempotencyStore.set(params.idempotencyKey, res);
+    await this.enqueueCallback({
+      eventId: randomUUID(),
+      pspRef,
+      idempotencyKey: params.idempotencyKey,
+      rideId: params.rideId,
+      kind: 'AUTHORIZE',
+      status: 'AUTHORIZED',
+      amountMinorUnits: params.amountMinorUnits,
+      occurredAt: new Date().toISOString(),
+    });
     return res;
   }
 
@@ -246,6 +299,16 @@ export class MockPspClient {
       amountMinorUnits: params.amountMinorUnits,
     };
     this.idempotencyStore.set(params.idempotencyKey, res);
+    await this.enqueueCallback({
+      eventId: randomUUID(),
+      pspRef: params.pspRef,
+      idempotencyKey: params.idempotencyKey,
+      rideId: authRecord.rideId,
+      kind: 'CAPTURE',
+      status: 'CAPTURED',
+      amountMinorUnits: params.amountMinorUnits,
+      occurredAt: new Date().toISOString(),
+    });
     return res;
   }
 
@@ -285,6 +348,16 @@ export class MockPspClient {
       amountMinorUnits: params.amountMinorUnits,
     };
     this.idempotencyStore.set(params.idempotencyKey, res);
+    await this.enqueueCallback({
+      eventId: randomUUID(),
+      pspRef: params.pspRef,
+      idempotencyKey: params.idempotencyKey,
+      rideId: authRecord?.rideId ?? 'unknown',
+      kind: 'REFUND',
+      status: 'REFUNDED',
+      amountMinorUnits: params.amountMinorUnits,
+      occurredAt: new Date().toISOString(),
+    });
     return res;
   }
 

@@ -12,7 +12,16 @@ import {
   type PaymentSaga,
 } from '../db/schema';
 import type { DoubleEntryLedger } from '../ledger/double-entry';
-import type { MockPspClient } from '../psp/mock-psp';
+import type { MockPspClient, PspCallbackEvent } from '../psp/mock-psp';
+
+const PAYMENT_STATUS_RANK: Record<string, number> = {
+  PENDING: 0,
+  FAILED: 0,
+  AUTHORIZED: 1,
+  CAPTURED: 2,
+  RELEASED: 2,
+  REFUNDED: 3,
+};
 
 interface SagaPayloadData {
   amountMinorUnits?: number;
@@ -195,6 +204,44 @@ export class PaymentSagaService {
       .returning();
 
     return rows.length === 0;
+  }
+
+  /**
+   * Handles async PSP callbacks idempotently and rejects out-of-order state downgrades.
+   */
+  async handlePspCallback(event: PspCallbackEvent): Promise<{ handled: boolean; reason: string }> {
+    const alreadyProcessed = await this.markEventProcessed(event.eventId, 'psp_callback');
+    if (alreadyProcessed) {
+      return { handled: false, reason: 'duplicate_callback' };
+    }
+
+    const [existing] = await this.options.db
+      .select()
+      .from(payments)
+      .where(eq(payments.rideId, event.rideId))
+      .limit(1);
+
+    if (!existing) {
+      return { handled: false, reason: 'payment_not_found' };
+    }
+
+    const currentRank = PAYMENT_STATUS_RANK[existing.status] ?? 0;
+    const incomingRank = PAYMENT_STATUS_RANK[event.status] ?? 0;
+
+    if (incomingRank <= currentRank) {
+      return { handled: false, reason: 'stale_or_out_of_order' };
+    }
+
+    await this.options.db
+      .update(payments)
+      .set({
+        status: event.status,
+        pspRef: event.pspRef,
+        updatedAt: new Date(),
+      })
+      .where(eq(payments.id, existing.id));
+
+    return { handled: true, reason: 'status_advanced' };
   }
 
   // --- Saga: Authorize Step ---
