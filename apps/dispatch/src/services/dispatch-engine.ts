@@ -604,10 +604,8 @@ export class DispatchEngine {
       if (eligibleRides.length === 0) continue;
 
       // Collect drivers once per region per window (centroid + spread + 10 km search margin)
-      const avgLat =
-        eligibleRides.reduce((sum, r) => sum + r.pickup.lat, 0) / eligibleRides.length;
-      const avgLng =
-        eligibleRides.reduce((sum, r) => sum + r.pickup.lng, 0) / eligibleRides.length;
+      const avgLat = eligibleRides.reduce((sum, r) => sum + r.pickup.lat, 0) / eligibleRides.length;
+      const avgLng = eligibleRides.reduce((sum, r) => sum + r.pickup.lng, 0) / eligibleRides.length;
       const regionCenter = { lat: avgLat, lng: avgLng };
       const maxSpreadKm = eligibleRides.reduce(
         (max, r) => Math.max(max, haversineMeters(regionCenter, r.pickup) / 1000),
