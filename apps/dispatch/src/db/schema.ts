@@ -1,4 +1,13 @@
-import { pgTable, uuid, varchar, integer, doublePrecision, timestamp } from 'drizzle-orm/pg-core';
+import {
+  pgTable,
+  uuid,
+  varchar,
+  integer,
+  doublePrecision,
+  timestamp,
+  text,
+  jsonb,
+} from 'drizzle-orm/pg-core';
 
 export const offers = pgTable('offers', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -30,7 +39,18 @@ export const processedEvents = pgTable('processed_events', {
   processedAt: timestamp('processed_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
+export const dispatchOutbox = pgTable('dispatch_outbox', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  aggregateId: text('aggregate_id').notNull(),
+  topic: text('topic').notNull(),
+  key: text('key').notNull(),
+  payload: jsonb('payload').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  publishedAt: timestamp('published_at', { withTimezone: true }),
+});
+
 export type Offer = typeof offers.$inferSelect;
 export type NewOffer = typeof offers.$inferInsert;
 export type MatchDecision = typeof matchDecisions.$inferSelect;
 export type NewMatchDecision = typeof matchDecisions.$inferInsert;
+export type DispatchOutboxMessage = typeof dispatchOutbox.$inferSelect;
