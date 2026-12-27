@@ -55,7 +55,7 @@ describe('Payment Saga Chaos Test (AC1 & AC2)', () => {
           version: 1,
           actor: 'SYSTEM',
           fareEstimate: 5000 + i * 100,
-        } as unknown as TripStateChangedEvent['payload'],
+        },
       };
 
       await sagaService.handleTripStateChanged(event);
@@ -88,7 +88,7 @@ describe('Payment Saga Chaos Test (AC1 & AC2)', () => {
             actor: 'DRIVER',
             driverId: `drv-${(i % 5) + 1}`,
             fareFinal: 5000 + i * 100,
-          } as unknown as TripStateChangedEvent['payload'],
+          },
         };
 
         await sagaService.handleTripStateChanged(event);
@@ -112,7 +112,7 @@ describe('Payment Saga Chaos Test (AC1 & AC2)', () => {
             version: 2,
             actor: 'RIDER',
             cancellationFeeMinorUnits: 0,
-          } as unknown as TripStateChangedEvent['payload'],
+          },
         };
         await sagaService.handleTripStateChanged(event);
       }

@@ -35,6 +35,11 @@ export const tripStateChangedPayload = z.object({
   /** Ride row version after the change; consumers use it to drop stale/duplicate events. */
   version: z.number().int().nonnegative(),
   actor: z.enum(['RIDER', 'DRIVER', 'SYSTEM', 'ADMIN']),
+  driverId: z.string().uuid().nullable().optional(),
+  fareEstimate: z.number().int().nonnegative().optional(),
+  fareFinal: z.number().int().nonnegative().nullable().optional(),
+  cancellationFeeMinorUnits: z.number().int().nonnegative().optional(),
+  reason: z.string().optional(),
 });
 
 export const locationUpdatedPayload = z.object({

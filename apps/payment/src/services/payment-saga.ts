@@ -79,27 +79,31 @@ export class PaymentSagaService {
       return;
     }
 
-    const rawPayload = payload as Record<string, unknown>;
     switch (to) {
       case 'ASSIGNED': {
-        const estimatedFare = Number(
-          rawPayload.fareEstimate ?? rawPayload.fareQuoteMinorUnits ?? 50000,
-        );
-        await this.startAuthorizeSaga(rideId, estimatedFare);
+        if (typeof payload.fareEstimate !== 'number' || !Number.isFinite(payload.fareEstimate)) {
+          throw AppError.badRequest(
+            `ASSIGNED event for ride ${rideId} is missing a valid fareEstimate`,
+          );
+        }
+        await this.startAuthorizeSaga(rideId, payload.fareEstimate);
         break;
       }
       case 'COMPLETED': {
-        const finalFare = Number(
-          rawPayload.fareFinal ?? rawPayload.fareMinorUnits ?? rawPayload.fareEstimate ?? 50000,
-        );
-        const driverId = rawPayload.driverId as string | undefined;
+        const finalFare = payload.fareFinal ?? payload.fareEstimate;
+        if (typeof finalFare !== 'number' || !Number.isFinite(finalFare)) {
+          throw AppError.badRequest(
+            `COMPLETED event for ride ${rideId} is missing a valid fareFinal or fareEstimate`,
+          );
+        }
+        const driverId = payload.driverId ?? undefined;
         await this.startCaptureSaga(rideId, finalFare, driverId);
         break;
       }
       case 'CANCELLED_BY_RIDER':
       case 'CANCELLED_BY_DRIVER': {
-        const reason = (rawPayload.reason as string | undefined) ?? to;
-        const fee = Number(rawPayload.cancellationFeeMinorUnits ?? 0);
+        const reason = payload.reason ?? to;
+        const fee = payload.cancellationFeeMinorUnits ?? 0;
         await this.startCancellationSaga(rideId, reason, fee);
         break;
       }

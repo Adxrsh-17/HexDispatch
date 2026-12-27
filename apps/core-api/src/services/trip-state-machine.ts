@@ -115,6 +115,9 @@ export async function transitionRide(
   if (options.driverId !== undefined) {
     updateData.driverId = options.driverId;
   }
+  if (toState === TS.COMPLETED && (current.fareFinal === null || current.fareFinal === undefined)) {
+    updateData.fareFinal = current.fareEstimate;
+  }
 
   const updatedRows = await tx
     .update(rides)
@@ -151,6 +154,9 @@ export async function transitionRide(
       to: toState,
       version: nextVersion,
       actor,
+      driverId: updatedRide.driverId ?? null,
+      fareEstimate: updatedRide.fareEstimate,
+      fareFinal: updatedRide.fareFinal ?? null,
     },
   };
 
