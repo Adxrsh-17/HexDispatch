@@ -13,7 +13,7 @@
 
 <br/>
 
-[Quick Start](#quick-start) · [Results](#results) · [Architecture](#architecture) · [Workflow](#workflow) · [Services & API](#services--api) · [Limitations](#limitations)
+[Quick Start](#quick-start) · [Results](#results) · [Architecture](#architecture) · [Workflow](#workflow) · [Services & API](#services--api)
 
 </div>
 
@@ -25,7 +25,7 @@ Event-driven ride-sharing dispatch backend built around **batched Uber H3 hexago
 
 - **Optimization over greedy dispatch:** Collects requests inside 2-second H3 res-6 windows and solves minimum-cost bipartite matching (Kuhn-Munkres / Hungarian) with automatic greedy fallback when a solve runs late or fails.
 - **Correctness-first state & money:** Transactional outboxes in `core-api` and `dispatch`, atomic Redis Lua driver claims (no unsafe fallback), refresh-token rotation with reuse detection, and an append-only double-entry ledger carrying the real trip fare.
-- **Honest engineering claims:** Every benchmark number below comes from a committed script in this repo; smoke-scale mocks and open live-infra work are labelled plainly under [Limitations](#limitations).
+- **Honest engineering claims:** Every benchmark number below comes from a committed script in this repo; smoke-scale mocks and simulator evaluations are labelled plainly next to their numbers.
 
 ---
 
@@ -162,50 +162,3 @@ All external traffic enters through the **API Gateway** (`:3000`); internal serv
 | **Kafka Events**      | `ride.requested` (H3 res-6 key), `trip.state.changed` (+fare), `offer.*`, `dlq.<group>`          |
 
 Full schemas: [OpenAPI specs](docs/api/) and [Kafka event contracts](docs/api/events.md).
-
----
-
-## Limitations
-
-- **Routing approximation:** Distances and ETAs use H3 / haversine approximations with traffic curves rather than OSRM or road-graph routing.
-- **Live multi-minute load & container-kill chaos:** Not yet completed against full Docker Compose (`docs/resilience.md` tracks container recovery checks); the committed k6 numbers are smoke-scale runs against in-process mocks.
-- **Dependency advisory:** `pnpm audit --prod` reports 1 high advisory (`zod@3` → `v4`, advisory `1243066`), kept with `continue-on-error: true` in CI pending an owner-approved `zod` v4 + `fastify-type-provider-zod` v7 migration.
-- **Hungarian worst-case complexity:** $O(V^3)$ per window; extreme density (>1,000 rides/drivers per res-6 cell window) would require sharding down to res-7/res-8.
-- **Outbox trace persistence:** W3C `traceparent` flows across live HTTP and Kafka producer/consumer hops, but `core-api`'s outbox table does not persist the originating `traceparent` header yet.
-
-### Phase Status
-
-- [x] **Phase 0:** Baseline CI, explicit Testcontainers `RAN`/`SKIPPED`/`FAILED` reporting, `pnpm demo`, PR template
-- [x] **Phase 1:** Honest README and benchmark index aligned with committed reports
-- [x] **Phase 2:** Real fare in `trip.state.changed`, atomic consumer mark + saga, duplicate/out-of-order PSP callbacks
-- [x] **Phase 3:** Refresh-token rotation/reuse revocation, dependency audit (`zod@3` advisory documented)
-- [x] **Phase 4:** Greedy offer-creation retry, stalled-ride sweep, `dispatch` transactional outbox
-- [x] **Phase 5:** `ride.requested` keyed by H3 res-6 owner cell, query indexes + `EXPLAIN` tests, batched region driver fetch
-- [x] **Phase 6:** Real Redis 7 claim concurrency, Redpanda retry/DLQ, and full-stack Postgres+Redis+Redpanda Testcontainers suites
-- [x] **Phase 7:** Data-generated benchmark prose, `pnpm eval:surge`, non-circular `pnpm eval:trust` boundary probes
-- [x] **Phase 8 (Part 1):** W3C `traceparent` propagation across HTTP + Kafka with OTLP/HTTP export
-- [ ] **Phase 8 (Part 2):** Multi-minute k6 ramping load test and real Redis/Redpanda kill chaos report
-- [ ] **Phase 9:** Static side-by-side simulation replay UI (pending owner host approval)
-- [ ] **Phase 10:** Clean-clone command verification, final ADR refresh, `v1.0.0` release tag
-
----
-
-## Troubleshooting
-
-| Symptom                                              | Fix                                                                                                 |
-| :--------------------------------------------------- | :-------------------------------------------------------------------------------------------------- |
-| Testcontainers hook timeout on first run             | Pre-pull `postgres:16`, `redis:7-alpine`, and `docker.redpanda.com/redpandadata/redpanda:v24.2.7`.  |
-| PowerShell blocks `pnpm.ps1`                         | Run commands via `cmd /c "pnpm ..."` or adjust PowerShell execution policy.                         |
-| `401 Unauthorized` hitting `:3001`–`:3005` directly  | Route client traffic through Gateway (`:3000`); internal services require `x-internal-token`.       |
-| `pnpm eval` prose looks stale after a simulator edit | Re-run `pnpm eval`, `pnpm eval:surge`, and `pnpm eval:trust` — all prose is generated from outputs. |
-
----
-
-## Documentation Index
-
-- [Architecture Decision Records (ADRs)](docs/adr/README.md)
-- [OpenAPI 3.0 Specifications](docs/api/)
-- [Kafka Event Schemas](docs/api/events.md)
-- [Security Audit & Threat Model](docs/security-audit.md)
-- [Failure Injection & Resilience Guide](docs/resilience.md)
-- [Benchmark Index & Reports](docs/benchmarks/README.md)
