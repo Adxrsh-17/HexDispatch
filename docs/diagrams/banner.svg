@@ -1,188 +1,119 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-label="HexDispatch: Batched H3-sharded ride dispatch microservices">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-label="HexDispatch: Batched H3-sharded ride dispatch microservices">
   <defs>
-    <radialGradient id="bg-grad" cx="76%" cy="42%" r="76%">
-      <stop offset="0%" stop-color="#20242A"/>
-      <stop offset="52%" stop-color="#15171B"/>
-      <stop offset="100%" stop-color="#0E1013"/>
-    </radialGradient>
-
-    <linearGradient id="accent-amber" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#D97706"/>
-      <stop offset="100%" stop-color="#FBBF24"/>
-    </linearGradient>
-
-    <linearGradient id="accent-cyan" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#06B6D4"/>
-      <stop offset="100%" stop-color="#67E8F9"/>
-    </linearGradient>
-
-    <linearGradient id="divider-v" gradientUnits="userSpaceOnUse" x1="560" y1="36" x2="560" y2="324">
-      <stop offset="0%" stop-color="#27272A" stop-opacity="0"/>
-      <stop offset="20%" stop-color="#3F3F46" stop-opacity="0.85"/>
-      <stop offset="80%" stop-color="#3F3F46" stop-opacity="0.85"/>
-      <stop offset="100%" stop-color="#27272A" stop-opacity="0"/>
-    </linearGradient>
-
-    <radialGradient id="hex-glow" cx="50%" cy="50%" r="55%">
-      <stop offset="0%" stop-color="#06B6D4" stop-opacity="0.16"/>
-      <stop offset="65%" stop-color="#D97706" stop-opacity="0.06"/>
-      <stop offset="100%" stop-color="#0E1013" stop-opacity="0"/>
-    </radialGradient>
-
-    <pattern id="fine-grid" width="40" height="40" patternUnits="userSpaceOnUse">
-      <path d="M40 0 L0 0 0 40" fill="none" stroke="#A1A1AA" stroke-opacity="0.035" stroke-width="1"/>
+    <pattern id="bp-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0 L0 0 0 32" fill="none" stroke="#FFFFFF" stroke-opacity="0.025" stroke-width="1"/>
     </pattern>
-
-    <!-- Reusable flat-top hexagon radius 48 -->
-    <polygon id="hex" points="48,0 24,41.6 -24,41.6 -48,0 -24,-41.6 24,-41.6"/>
+    <!-- Flat-top hexagon r=40 -->
+    <polygon id="hex" points="40,0 20,34.64 -20,34.64 -40,0 -20,-34.64 20,-34.64"/>
   </defs>
 
-  <!-- 1. Background -->
-  <rect x="0.5" y="0.5" width="1199" height="359" rx="12" fill="url(#bg-grad)" stroke="#2E2E34" stroke-width="1"/>
-  <rect x="1" y="1" width="1198" height="358" rx="11.5" fill="url(#fine-grid)"/>
-  <circle cx="885" cy="182" r="245" fill="url(#hex-glow)"/>
+  <!-- Flat matte architectural frame -->
+  <rect x="0.5" y="0.5" width="1199" height="319" rx="8" fill="#0F1115" stroke="#262B35" stroke-width="1"/>
+  <rect x="1" y="1" width="1198" height="318" rx="7.5" fill="url(#bp-grid)"/>
 
-  <!-- Subtle corner registration marks -->
-  <g stroke="#52525B" stroke-width="1" stroke-opacity="0.4">
-    <line x1="600" y1="14" x2="600" y2="20"/>
-    <line x1="680" y1="14" x2="680" y2="20"/>
-    <line x1="760" y1="14" x2="760" y2="20"/>
-    <line x1="840" y1="14" x2="840" y2="20"/>
-    <line x1="920" y1="14" x2="920" y2="20"/>
-    <line x1="1000" y1="14" x2="1000" y2="20"/>
-    <line x1="1080" y1="14" x2="1080" y2="20"/>
-    <line x1="1160" y1="14" x2="1160" y2="20"/>
-  </g>
+  <!-- Subtle top brand rule -->
+  <rect x="44" y="0" width="96" height="2" fill="#E5A00D"/>
 
-  <!-- 2. Left Panel: Typography & Verified Metrics -->
-  <g id="layer-text">
-    <!-- Kicker -->
-    <rect x="54" y="54" width="6" height="6" rx="1" fill="#FBBF24"/>
-    <text x="68" y="61" fill="#A1A1AA" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="11" font-weight="600" letter-spacing="1.6">DISPATCH MICROSERVICES</text>
+  <!-- Vertical structural split between copy and schematic -->
+  <line x1="628" y1="32" x2="628" y2="288" stroke="#222730" stroke-width="1"/>
 
-    <!-- Tag pill -->
-    <rect x="424" y="47" width="96" height="22" rx="11" fill="#182229" stroke="#0891B2" stroke-opacity="0.65" stroke-width="1"/>
-    <text x="472" y="62" text-anchor="middle" fill="#67E8F9" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="10" font-weight="700" letter-spacing="0.8">H3 RES-6</text>
+  <!-- LEFT COLUMN: Modular typography + metric ledger -->
+  <text x="48" y="60" fill="#8B949E" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="11" font-weight="600" letter-spacing="1.4">HEXDISPATCH  /  BACKEND SYSTEMS</text>
 
-    <!-- Title -->
-    <text x="54" y="130" fill="#FAFAFA" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="56" font-weight="800" letter-spacing="-1.6">HexDispatch</text>
+  <text x="46" y="122" fill="#F0F3F6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="54" font-weight="700" letter-spacing="-1.6">HexDispatch</text>
 
-    <!-- Amber-Cyan accent bar -->
-    <rect x="56" y="146" width="68" height="3.5" rx="1.75" fill="url(#accent-amber)"/>
+  <text x="48" y="158" fill="#C9D1D9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="400">Batched H3-sharded ride matching, EWMA surge control,</text>
+  <text x="48" y="180" fill="#8B949E" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="400">and idempotent double-entry payments over Kafka API.</text>
 
-    <!-- Tagline -->
-    <text x="56" y="180" fill="#D4D4D8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="16" font-weight="400">Batched H3-sharded ride matching, EWMA surge control,</text>
-    <text x="56" y="204" fill="#A1A1AA" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="16" font-weight="400">and idempotent double-entry payments over Kafka.</text>
+  <!-- Tech line -->
+  <text x="48" y="210" fill="#6E7681" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="10.5">TypeScript · Fastify · Uber H3 · Redpanda · Redis 7 (Lua) · PostgreSQL 16</text>
 
-    <!-- Stack micro-line -->
-    <text x="56" y="238" fill="#71717A" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="10.5" letter-spacing="0.4">TypeScript · Fastify · Redpanda · Redis Lua · Postgres 16</text>
+  <!-- Modular 4-cell metric strip -->
+  <rect x="48" y="232" width="540" height="58" rx="4" fill="#14181F" stroke="#262B35" stroke-width="1"/>
+  <line x1="183" y1="232" x2="183" y2="290" stroke="#262B35" stroke-width="1"/>
+  <line x1="318" y1="232" x2="318" y2="290" stroke="#262B35" stroke-width="1"/>
+  <line x1="453" y1="232" x2="453" y2="290" stroke="#262B35" stroke-width="1"/>
 
-    <!-- Horizontal hairline above stats -->
-    <line x1="56" y1="262" x2="520" y2="262" stroke="#27272A" stroke-width="1"/>
+  <text x="64" y="258" fill="#E5A00D" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="19" font-weight="700">+56.0</text>
+  <text x="64" y="276" fill="#8B949E" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="9.5" letter-spacing="0.4">PEAK RIDES · 100%</text>
 
-    <!-- Stat 1: Peak rides diff -->
-    <text x="56" y="300" fill="#FBBF24" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="22" font-weight="700" letter-spacing="-0.5">+56.0</text>
-    <text x="56" y="319" fill="#71717A" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="9.5" font-weight="600" letter-spacing="0.6">PEAK RIDES</text>
-    <text x="56" y="332" fill="#52525B" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="9">100% WIN (30 SEEDS)</text>
+  <text x="199" y="258" fill="#F0F3F6" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="19" font-weight="700">-41.3s</text>
+  <text x="199" y="276" fill="#8B949E" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="9.5" letter-spacing="0.4">CENSORED WAIT</text>
 
-    <!-- Stat 2: Peak wait diff -->
-    <text x="190" y="300" fill="#67E8F9" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="22" font-weight="700" letter-spacing="-0.5">-41.3s</text>
-    <text x="190" y="319" fill="#71717A" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="9.5" font-weight="600" letter-spacing="0.6">WAIT DELTA</text>
-    <text x="190" y="332" fill="#52525B" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="9">CENSORED MEAN</text>
+  <text x="334" y="258" fill="#F0F3F6" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="19" font-weight="700">7 / 7</text>
+  <text x="334" y="276" fill="#8B949E" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="9.5" letter-spacing="0.4">TESTCONTAINERS</text>
 
-    <!-- Stat 3: Real-infra tests -->
-    <text x="314" y="300" fill="#34D399" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="22" font-weight="700" letter-spacing="-0.5">7 / 7</text>
-    <text x="314" y="319" fill="#71717A" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="9.5" font-weight="600" letter-spacing="0.6">CONTAINERS</text>
-    <text x="314" y="332" fill="#52525B" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="9">PG · REDIS · KAFKA</text>
+  <text x="469" y="258" fill="#F0F3F6" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="19" font-weight="700">2.0s</text>
+  <text x="469" y="276" fill="#8B949E" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="9.5" letter-spacing="0.4">BATCH WINDOW</text>
 
-    <!-- Stat 4: Window -->
-    <text x="434" y="300" fill="#FAFAFA" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="22" font-weight="700" letter-spacing="-0.5">2.0s</text>
-    <text x="434" y="319" fill="#71717A" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="9.5" font-weight="600" letter-spacing="0.6">BATCH WINDOW</text>
-    <text x="434" y="332" fill="#52525B" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="9">KUHN-MUNKRES</text>
-  </g>
+  <!-- RIGHT COLUMN: Minimalist H3 bipartite assignment schematic -->
+  <text x="668" y="54" fill="#6E7681" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="9.5" font-weight="600" letter-spacing="0.8">FIG 01 — H3 RES-6 WINDOW ASSIGNMENT (MIN-COST)</text>
 
-  <!-- Center vertical divider -->
-  <line x1="560" y1="36" x2="560" y2="324" stroke="url(#divider-v)" stroke-width="1"/>
+  <!-- Uniform monochrome hex lattice -->
+  <g transform="translate(914, 164) scale(0.88)" fill="none" stroke="#252B36" stroke-width="1.1">
+    <use href="#hex" transform="translate(0, 0)" fill="#151A22" stroke="#3B4352"/>
+    <use href="#hex" transform="translate(0, -69.3)"/>
+    <use href="#hex" transform="translate(0, 69.3)"/>
+    <use href="#hex" transform="translate(-60, -34.6)"/>
+    <use href="#hex" transform="translate(-60, 34.6)"/>
+    <use href="#hex" transform="translate(60, -34.6)"/>
+    <use href="#hex" transform="translate(60, 34.6)"/>
+    <use href="#hex" transform="translate(-120, 0)"/>
+    <use href="#hex" transform="translate(120, 0)"/>
+    <use href="#hex" transform="translate(-120, -69.3)" stroke="#1D222B"/>
+    <use href="#hex" transform="translate(120, -69.3)" stroke="#1D222B"/>
+    <use href="#hex" transform="translate(-120, 69.3)" stroke="#1D222B"/>
+    <use href="#hex" transform="translate(120, 69.3)" stroke="#1D222B"/>
 
-  <!-- 3. Right Panel: H3 Hex Grid + Batched Hungarian Matching Visual -->
-  <g id="layer-hex-visual">
-    <!-- Outer H3 hex cluster -->
-    <g fill="#181B20" stroke="#2D333D" stroke-width="1.2">
-      <use href="#hex" transform="translate(884, 182)"/>
-      <use href="#hex" transform="translate(884, 98.8)"/>
-      <use href="#hex" transform="translate(884, 265.2)"/>
-      <use href="#hex" transform="translate(812, 140.4)"/>
-      <use href="#hex" transform="translate(812, 223.6)"/>
-      <use href="#hex" transform="translate(956, 140.4)"/>
-      <use href="#hex" transform="translate(956, 223.6)"/>
-      <use href="#hex" transform="translate(740, 182)" fill="#13161A" stroke="#252A32"/>
-      <use href="#hex" transform="translate(1028, 182)" fill="#13161A" stroke="#252A32"/>
-      <use href="#hex" transform="translate(740, 98.8)" fill="#121418" stroke="#20242B"/>
-      <use href="#hex" transform="translate(1028, 98.8)" fill="#121418" stroke="#20242B"/>
-      <use href="#hex" transform="translate(740, 265.2)" fill="#121418" stroke="#20242B"/>
-      <use href="#hex" transform="translate(1028, 265.2)" fill="#121418" stroke="#20242B"/>
+    <!-- Center active cell highlight -->
+    <use href="#hex" transform="translate(0, 0)" fill="#E5A00D" fill-opacity="0.06" stroke="#E5A00D" stroke-opacity="0.6" stroke-width="1.2"/>
+
+    <!-- Candidate rejected greedy edge -->
+    <line x1="-60" y1="-34.6" x2="0" y2="0" stroke="#525B6B" stroke-width="1" stroke-dasharray="3 3"/>
+
+    <!-- Optimal assignment edges -->
+    <line x1="-120" y1="0" x2="-60" y2="-34.6" stroke="#E5A00D" stroke-width="1.8"/>
+    <line x1="-60" y1="34.6" x2="0" y2="0" stroke="#E5A00D" stroke-width="1.8"/>
+    <line x1="60" y1="-34.6" x2="120" y2="0" stroke="#E5A00D" stroke-width="1.8"/>
+    <line x1="0" y1="69.3" x2="60" y2="34.6" stroke="#C9D1D9" stroke-width="1.4"/>
+
+    <!-- Drivers (outlined circles) -->
+    <g font-family="ui-monospace, Menlo, Consolas, monospace" font-size="8.5" font-weight="700" text-anchor="middle">
+      <circle cx="-120" cy="0" r="10.5" fill="#0F1115" stroke="#E5A00D" stroke-width="1.6"/>
+      <text x="-120" y="3" fill="#E5A00D">D1</text>
+
+      <circle cx="-60" cy="34.6" r="10.5" fill="#0F1115" stroke="#E5A00D" stroke-width="1.6"/>
+      <text x="-60" y="37.6" fill="#E5A00D">D2</text>
+
+      <circle cx="60" cy="-34.6" r="10.5" fill="#0F1115" stroke="#E5A00D" stroke-width="1.6"/>
+      <text x="60" y="-31.6" fill="#E5A00D">D3</text>
+
+      <circle cx="0" cy="69.3" r="10.5" fill="#0F1115" stroke="#C9D1D9" stroke-width="1.4"/>
+      <text x="0" y="72.3" fill="#C9D1D9">D4</text>
     </g>
 
-    <!-- Active hot cells (surge tint) -->
-    <use href="#hex" transform="translate(884, 182)" fill="#D97706" fill-opacity="0.11" stroke="#FBBF24" stroke-opacity="0.72" stroke-width="1.6"/>
-    <use href="#hex" transform="translate(956, 140.4)" fill="#06B6D4" fill-opacity="0.09" stroke="#22D3EE" stroke-opacity="0.55" stroke-width="1.3"/>
-    <use href="#hex" transform="translate(812, 223.6)" fill="#10B981" fill-opacity="0.07" stroke="#34D399" stroke-opacity="0.45" stroke-width="1.2"/>
+    <!-- Riders (sharp squares) -->
+    <g font-family="ui-monospace, Menlo, Consolas, monospace" font-size="8.5" font-weight="700" text-anchor="middle">
+      <rect x="-69.5" y="-44.1" width="19" height="19" rx="2" fill="#E5A00D"/>
+      <text x="-60" y="-31.6" fill="#0F1115">R1</text>
 
-    <!-- Rejected greedy dashed edge (showing global optimum beats greedy) -->
-    <path d="M808,144 Q856,142 886,182" fill="none" stroke="#FB7185" stroke-width="1.4" stroke-dasharray="4 4" stroke-opacity="0.65"/>
+      <rect x="-9.5" y="-9.5" width="19" height="19" rx="2" fill="#E5A00D"/>
+      <text x="0" y="3" fill="#0F1115">R2</text>
 
-    <!-- Optimal Hungarian assignment arcs -->
-    <path d="M746,178 Q810,126 878,104" fill="none" stroke="#22D3EE" stroke-width="2.2" stroke-linecap="round"/>
-    <path d="M812,224 Q850,210 884,182" fill="none" stroke="#FBBF24" stroke-width="2.4" stroke-linecap="round"/>
-    <path d="M956,140 Q992,162 1022,182" fill="none" stroke="#34D399" stroke-width="2.2" stroke-linecap="round"/>
-    <path d="M884,265 Q922,250 956,224" fill="none" stroke="#22D3EE" stroke-width="2" stroke-linecap="round" stroke-opacity="0.8"/>
+      <rect x="110.5" y="-9.5" width="19" height="19" rx="2" fill="#E5A00D"/>
+      <text x="120" y="3" fill="#0F1115">R3</text>
 
-    <!-- Drivers (cyan/amber/emerald rings) -->
-    <g>
-      <circle cx="746" cy="178" r="10" fill="#0E1E24" stroke="#22D3EE" stroke-width="2.2"/>
-      <text x="746" y="182" text-anchor="middle" fill="#67E8F9" font-family="ui-monospace, monospace" font-size="9" font-weight="700">D1</text>
-
-      <circle cx="812" cy="224" r="10" fill="#231A0A" stroke="#FBBF24" stroke-width="2.2"/>
-      <text x="812" y="228" text-anchor="middle" fill="#FDE68A" font-family="ui-monospace, monospace" font-size="9" font-weight="700">D2</text>
-
-      <circle cx="956" cy="140" r="10" fill="#0B221A" stroke="#34D399" stroke-width="2.2"/>
-      <text x="956" y="144" text-anchor="middle" fill="#6EE7B7" font-family="ui-monospace, monospace" font-size="9" font-weight="700">D3</text>
-
-      <circle cx="884" cy="265" r="9.5" fill="#0E1E24" stroke="#22D3EE" stroke-width="1.8"/>
-      <text x="884" y="269" text-anchor="middle" fill="#67E8F9" font-family="ui-monospace, monospace" font-size="8.5" font-weight="700">D4</text>
+      <rect x="50.5" y="25.1" width="19" height="19" rx="2" fill="#C9D1D9"/>
+      <text x="60" y="37.6" fill="#0F1115">R4</text>
     </g>
-
-    <!-- Riders (crisp bright squares/dots) -->
-    <g>
-      <rect x="871" y="96" width="16" height="16" rx="4" fill="#FAFAFA" stroke="#22D3EE" stroke-width="1.8"/>
-      <text x="879" y="108" text-anchor="middle" fill="#0E1013" font-family="ui-monospace, monospace" font-size="8.5" font-weight="800">R1</text>
-
-      <rect x="876" y="174" width="16" height="16" rx="4" fill="#FAFAFA" stroke="#FBBF24" stroke-width="1.8"/>
-      <text x="884" y="186" text-anchor="middle" fill="#0E1013" font-family="ui-monospace, monospace" font-size="8.5" font-weight="800">R2</text>
-
-      <rect x="1014" y="174" width="16" height="16" rx="4" fill="#FAFAFA" stroke="#34D399" stroke-width="1.8"/>
-      <text x="1022" y="186" text-anchor="middle" fill="#0E1013" font-family="ui-monospace, monospace" font-size="8.5" font-weight="800">R3</text>
-
-      <rect x="948" y="216" width="16" height="16" rx="4" fill="#FAFAFA" stroke="#22D3EE" stroke-width="1.5"/>
-      <text x="956" y="228" text-anchor="middle" fill="#0E1013" font-family="ui-monospace, monospace" font-size="8.5" font-weight="800">R4</text>
-    </g>
-
-    <!-- Surge chip -->
-    <rect x="844" y="198" width="80" height="20" rx="10" fill="#2A1F0C" stroke="#F59E0B" stroke-width="1"/>
-    <text x="884" y="211.5" text-anchor="middle" fill="#FCD34D" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="9.5" font-weight="700">1.35x SURGE</text>
-
-    <!-- Top status card -->
-    <rect x="606" y="42" width="184" height="32" rx="6" fill="#14181E" stroke="#2E3540" stroke-width="1"/>
-    <circle cx="622" cy="58" r="3.5" fill="#22D3EE"/>
-    <text x="633" y="61.5" fill="#E4E4E7" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="10" font-weight="700" letter-spacing="0.4">GLOBAL MIN-COST MATCH</text>
-
-    <!-- Right bottom legend chip -->
-    <rect x="962" y="294" width="194" height="32" rx="6" fill="#14181E" stroke="#2E3540" stroke-width="1"/>
-    <circle cx="977" cy="310" r="3.5" fill="#34D399"/>
-    <text x="988" y="313.5" fill="#D4D4D8" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="9.5" font-weight="600">ATOMIC LUA CLAIM · TTL 15s</text>
-
-    <!-- Dashed greedy legend -->
-    <line x1="608" y1="310" x2="632" y2="310" stroke="#FB7185" stroke-width="1.5" stroke-dasharray="4 3"/>
-    <text x="640" y="313.5" fill="#71717A" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="9.5">Greedy edge avoided</text>
   </g>
+
+  <!-- Minimal bottom schematic legend -->
+  <line x1="668" y1="282" x2="690" y2="282" stroke="#E5A00D" stroke-width="1.8"/>
+  <text x="698" y="285.5" fill="#8B949E" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">Hungarian match</text>
+
+  <line x1="820" y1="282" x2="842" y2="282" stroke="#525B6B" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <text x="850" y="285.5" fill="#8B949E" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">Greedy edge skipped</text>
+
+  <text x="1152" y="285.5" text-anchor="end" fill="#6E7681" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">O(V³) / window</text>
 </svg>
