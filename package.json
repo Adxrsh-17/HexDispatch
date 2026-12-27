@@ -19,6 +19,8 @@
     "format:check": "prettier --check .",
     "sim": "pnpm --filter @hexdispatch/simulator start",
     "eval": "tsx tools/simulator/scripts/evaluate.ts",
+    "eval:surge": "tsx tools/simulator/scripts/evaluate-surge.ts",
+    "eval:trust": "tsx tools/simulator/scripts/evaluate-trust.ts",
     "chaos": "tsx tools/chaos/runner.ts",
     "bench:load": "tsx tools/load-tests/run-all-load-tests.ts",
     "demo": "tsx tools/scripts/demo.ts"

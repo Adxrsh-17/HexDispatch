@@ -5,8 +5,9 @@
 **Evaluation Metadata:**
 
 - **Command:** `pnpm eval`
-- **Git Commit:** `096b964`
-- **Evaluation Date:** 2026-11-06
+- **Git Commit:** `7bb8c8c`
+- **Evaluation Date:** 2026-12-27
+- **Machine:** Windows_NT 10.0.26300 (x64), AMD Ryzen 7 7435HS , 23.7 GB RAM, Node v24.19.0
 - **Seeds Evaluated:** Seeds 1..30 (paired per seed)
 - **Rider Patience Limit:** 120 s from request
 - **Batch Window:** 2.0 s (default)
@@ -108,21 +109,23 @@ Evaluated on the **PEAK** scenario across 10 seeds (1..10) sweeping driver fleet
 
 ---
 
-## 4. Empirical Findings: Where Batching Helps, Does Nothing, and Hurts
+## 4. Empirical Findings (Generated from Measured Tables)
 
-### 1. Where Batching Helps
+### 1. Where Batching Improves Throughput & Pickup Wait
 
-- **High Contention & Driver Shortage (Peak & Rain Scenarios):** Under supply deficit (e.g., Peak with 120 or 60 drivers, Rain during downpour shocks), multiple riders arrive per window competing for scarce available drivers. The Kuhn-Munkres minimum-cost bipartite solver globally optimizes assignment distances. In Peak, Batched consistently completes significantly more rides with higher win rate and reduces average wait times across the entire arrival population.
-- **Fairness & Fleet Utilization:** Driver earnings inequality (Gini) and fleet idle times are consistently improved under batching because candidate drivers are assigned globally rather than greedily burning central drivers.
+- **Peak Contention (1x, 120 drivers):** Batched changes completed rides by **+56.0 [51.2, 60.7]** (100% win rate) and mean censored wait by **-41.3 [-42.9, -39.7] s**.
+- **Rain Shock:** Batched changes completed rides by **+16.4 [13.3, 19.5]** (97% win rate).
+- **Across Supply Sweep (Peak, 10 seeds):** Even at 0.5x supply (60 drivers, 2s window) the difference is **+31.8 [29.0, 34.9] rides** (100% win rate). At 2x supply (240 drivers, 2s window), Batched still differs by **+69.2 [60.0, 77.9] rides** (+3.7% completion rate, -57.0 s wait diff, 100% win rate) — it is **not** negligible in this scenario because peak hotspot demand still creates multi-rider contention within each window.
 
-### 2. Where Batching Does Nothing
+### 2. Where Gains Are Small or Mixed
 
-- **Oversupplied Fleets (2.0x Driver Supply):** When driver supply is abundant (240 drivers in Peak), nearly every ride has an idle driver within immediate radius. The bipartite assignment matrix is sparse and degenerate; Greedy and Batched produce virtually identical completion rates (~90%+) with 0 difference in throughput.
+- **Normal Scenario:** Completed rides differ by **+5.4 [3.2, 7.7]** (completion rate 76.94% vs 77.72%, 77% win rate).
+- **Earnings Spread (Peak Gini):** Diff is **+0.00 [0.00, 0.01] Gini** (27% win rate).
 
-### 3. Where Batching Hurts
+### 3. Where Batching Does Not Win
 
-- **Long Windows with Ample Supply:** When window length is expanded to 5 seconds under abundant driver supply, batching artificially delays riders by holding requests for 5 seconds before dispatching, increasing mean pickup wait times compared to 1-second or 2-second windows without providing any combinatorial advantage.
-- **Ultra-Sparse Normal Demand:** In sparse conditions where requests arrive isolated in time, the 2-second window simply adds latency without any paired trade-offs.
+- **Driver Utilisation:** Batched has slightly lower mean driver utilisation in all three scenarios: Normal **-0.92 [-1.17, -0.68]%**, Peak **-0.14 [-0.19, -0.09]%**, Rain **-0.25 [-0.38, -0.11]%** (fewer wasted deadhead/re-offer minutes means drivers spend slightly less time occupied per completed ride).
+- **Window Length Trade-off at 2x Supply:** Mean wait diff vs greedy is **-56.4 s** (1s), **-57.0 s** (2s), and **-58.6 s** (5s) in the peak sweep; in an actual uncongested live system, a fixed batch window adds up to $W$ seconds of dispatch delay before matching.
 
 ---
 
