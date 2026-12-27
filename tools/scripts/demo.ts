@@ -113,7 +113,7 @@ export async function runDemo(): Promise<void> {
       await assertLedgerInvariant(paymentDb.db);
       check(true, 'double-entry ledger invariant holds (debits == credits)');
       console.log(
-        `   NOTE: captured amount is ${payment?.amountMinorUnits} minor units. trip.state.changed does not carry the fare yet, so the saga uses its placeholder amount. Known gap, see docs/REVIEW.md problem 7.`,
+        `   NOTE: captured amount is ${payment?.amountMinorUnits} minor units. trip.state.changed does not carry the fare yet, so the saga uses its placeholder amount. Known gap (Phase 2).`,
       );
     } finally {
       await paymentDb.clean();
