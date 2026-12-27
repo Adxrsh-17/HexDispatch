@@ -25,7 +25,10 @@
   },
   "pnpm": {
     "overrides": {
-      "tinypool": ">=2.1.2"
+      "tinypool": ">=2.1.2",
+      "ws": ">=8.23.0",
+      "minimatch": ">=11.0.8",
+      "glob": ">=14.0.6"
     }
   },
   "devDependencies": {
