@@ -1,16 +1,18 @@
+import { randomUUID } from 'node:crypto';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import {
   AppError,
   hashPassword,
   verifyPassword,
   signAccessToken,
   signRefreshToken,
-  verifyToken,
+  verifyRefreshToken,
+  REFRESH_TOKEN_TTL_MS,
   type UserRole,
 } from '@hexdispatch/shared';
-import { users, drivers, type User } from '../db/schema';
+import { users, drivers, refreshTokens, type User } from '../db/schema';
 
 const signupSchema = z.object({
   email: z.string().email(),
@@ -105,10 +107,16 @@ export const authRoutes: FastifyPluginAsync<{ db: any }> = async (app, { db }) =
         email: newUser!.email,
       };
 
+      const refreshJti = randomUUID();
       const [accessToken, refreshToken] = await Promise.all([
         signAccessToken(tokenPayload),
-        signRefreshToken(tokenPayload),
+        signRefreshToken(tokenPayload, undefined, refreshJti),
       ]);
+      await db.insert(refreshTokens).values({
+        jti: refreshJti,
+        userId: newUser!.id,
+        expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
+      });
 
       return reply.code(201).send({
         user: {
@@ -172,10 +180,16 @@ export const authRoutes: FastifyPluginAsync<{ db: any }> = async (app, { db }) =
         email: user.email,
       };
 
+      const refreshJti = randomUUID();
       const [accessToken, refreshToken] = await Promise.all([
         signAccessToken(tokenPayload),
-        signRefreshToken(tokenPayload),
+        signRefreshToken(tokenPayload, undefined, refreshJti),
       ]);
+      await db.insert(refreshTokens).values({
+        jti: refreshJti,
+        userId: user.id,
+        expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
+      });
 
       return reply.send({
         user: {
@@ -207,7 +221,7 @@ export const authRoutes: FastifyPluginAsync<{ db: any }> = async (app, { db }) =
     },
     async (request, reply) => {
       const { refreshToken } = refreshSchema.parse(request.body);
-      const verified = await verifyToken(refreshToken);
+      const verified = await verifyRefreshToken(refreshToken);
 
       const userRows = await db.select().from(users).where(eq(users.id, verified.userId)).limit(1);
 
@@ -221,16 +235,72 @@ export const authRoutes: FastifyPluginAsync<{ db: any }> = async (app, { db }) =
         role: user.role as UserRole,
         email: user.email,
       };
-
+      const newJti = randomUUID();
+      const now = new Date();
       const [newAccessToken, newRefreshToken] = await Promise.all([
         signAccessToken(tokenPayload),
-        signRefreshToken(tokenPayload),
+        signRefreshToken(tokenPayload, undefined, newJti),
       ]);
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Drizzle transaction type
+      const rotated = await db.transaction(async (tx: any) => {
+        const revoked = await tx
+          .update(refreshTokens)
+          .set({ revokedAt: now, replacedByJti: newJti })
+          .where(and(eq(refreshTokens.jti, verified.jti), isNull(refreshTokens.revokedAt)))
+          .returning();
+
+        if (revoked.length === 0) {
+          // Reuse or unknown token: revoke all active sessions for this user as defense-in-depth.
+          await tx
+            .update(refreshTokens)
+            .set({ revokedAt: now })
+            .where(and(eq(refreshTokens.userId, verified.userId), isNull(refreshTokens.revokedAt)));
+          return false;
+        }
+
+        await tx.insert(refreshTokens).values({
+          jti: newJti,
+          userId: user.id,
+          expiresAt: new Date(now.getTime() + REFRESH_TOKEN_TTL_MS),
+        });
+        return true;
+      });
+
+      if (!rotated) {
+        throw AppError.unauthorized('Refresh token has been revoked or reused');
+      }
 
       return reply.send({
         accessToken: newAccessToken,
         refreshToken: newRefreshToken,
       });
+    },
+  );
+
+  // POST /auth/logout
+  app.post(
+    '/auth/logout',
+    {
+      schema: {
+        summary: 'Revoke a refresh token',
+        tags: ['Auth'],
+        body: refreshSchema,
+        response: {
+          200: z.object({ revoked: z.boolean() }),
+        },
+      },
+    },
+    async (request, reply) => {
+      const { refreshToken } = refreshSchema.parse(request.body);
+      const verified = await verifyRefreshToken(refreshToken);
+
+      await db
+        .update(refreshTokens)
+        .set({ revokedAt: new Date() })
+        .where(and(eq(refreshTokens.jti, verified.jti), isNull(refreshTokens.revokedAt)));
+
+      return reply.send({ revoked: true });
     },
   );
 

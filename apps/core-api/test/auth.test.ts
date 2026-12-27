@@ -148,6 +148,81 @@ describe('Auth & Driver Routes', () => {
     expect(body.refreshToken).toBeDefined();
   });
 
+  it('rejects an access token at /auth/refresh', async () => {
+    const loginRes = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      payload: { email: 'rider1@example.com', password: 'securePassword123' },
+    });
+    const { accessToken } = loginRes.json();
+
+    const refreshRes = await app.inject({
+      method: 'POST',
+      url: '/auth/refresh',
+      payload: { refreshToken: accessToken },
+    });
+
+    expect(refreshRes.statusCode).toBe(401);
+  });
+
+  it('rotates refresh tokens and rejects reuse of a rotated token (revoking descendants)', async () => {
+    const loginRes = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      payload: { email: 'rider1@example.com', password: 'securePassword123' },
+    });
+    const { refreshToken: firstRefresh } = loginRes.json();
+
+    // Rotate once
+    const firstRotate = await app.inject({
+      method: 'POST',
+      url: '/auth/refresh',
+      payload: { refreshToken: firstRefresh },
+    });
+    expect(firstRotate.statusCode).toBe(200);
+    const { refreshToken: secondRefresh } = firstRotate.json();
+    expect(secondRefresh).not.toBe(firstRefresh);
+
+    // Reusing old token must fail (401) and revoke active tokens for the user
+    const reuseRes = await app.inject({
+      method: 'POST',
+      url: '/auth/refresh',
+      payload: { refreshToken: firstRefresh },
+    });
+    expect(reuseRes.statusCode).toBe(401);
+
+    // Descendant token must also be revoked after reuse detection
+    const secondAfterReuse = await app.inject({
+      method: 'POST',
+      url: '/auth/refresh',
+      payload: { refreshToken: secondRefresh },
+    });
+    expect(secondAfterReuse.statusCode).toBe(401);
+  });
+
+  it('revokes refresh token on POST /auth/logout', async () => {
+    const loginRes = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      payload: { email: 'rider1@example.com', password: 'securePassword123' },
+    });
+    const { refreshToken } = loginRes.json();
+
+    const logoutRes = await app.inject({
+      method: 'POST',
+      url: '/auth/logout',
+      payload: { refreshToken },
+    });
+    expect(logoutRes.statusCode).toBe(200);
+
+    const refreshAfterLogout = await app.inject({
+      method: 'POST',
+      url: '/auth/refresh',
+      payload: { refreshToken },
+    });
+    expect(refreshAfterLogout.statusCode).toBe(401);
+  });
+
   it('updates driver online status and retrieves profile', async () => {
     // Signup driver
     const signupRes = await app.inject({

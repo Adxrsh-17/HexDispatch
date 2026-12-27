@@ -83,6 +83,17 @@ export const idempotencyKeys = pgTable('idempotency_keys', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
+export const refreshTokens = pgTable('refresh_tokens', {
+  jti: uuid('jti').primaryKey(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  replacedByJti: uuid('replaced_by_jti'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 export type Driver = typeof drivers.$inferSelect;
@@ -92,3 +103,4 @@ export type NewRide = typeof rides.$inferInsert;
 export type RideEvent = typeof rideEvents.$inferSelect;
 export type OutboxMessage = typeof outbox.$inferSelect;
 export type IdempotencyRecord = typeof idempotencyKeys.$inferSelect;
+export type RefreshTokenRecord = typeof refreshTokens.$inferSelect;

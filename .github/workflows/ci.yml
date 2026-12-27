@@ -65,3 +65,8 @@ jobs:
           '
       - name: Run demo verification script
         run: pnpm demo
+      - name: Production dependency audit (reports high+ advisories)
+        # Currently reports zod@3 advisory 1243066 (requires zod v4 + fastify-type-provider-zod v7 major migration).
+        # Switch continue-on-error to false once zod v4 migration lands.
+        continue-on-error: true
+        run: pnpm audit --prod --audit-level=high
