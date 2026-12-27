@@ -120,8 +120,9 @@ export const rideRoutes: FastifyPluginAsync<{ db: any }> = async (app, { db }) =
         }
       }
 
-      // H3 cell at resolution 8
+      // H3 cell at resolution 8 for pickup storage; resolution 6 owner cell for Kafka sharding
       const pickupCell = latLngToCell(body.pickup.lat, body.pickup.lng, 8);
+      const ownerCell = latLngToCell(body.pickup.lat, body.pickup.lng, 6);
       const fareEstimate = calculateStubFare(body.pickup, body.dropoff);
       const now = new Date();
 
@@ -181,7 +182,7 @@ export const rideRoutes: FastifyPluginAsync<{ db: any }> = async (app, { db }) =
         await tx.insert(outbox).values({
           aggregateId: createdRide.id,
           topic: TOPICS.RIDE_REQUESTED,
-          key: pickupCell,
+          key: ownerCell,
           payload: eventPayload,
           createdAt: now,
         });
