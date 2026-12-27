@@ -50,6 +50,8 @@ export interface DispatchEngineOptions {
   maxOfferCreateRetries?: number;
   /** Base delay between offer-creation retries in ms. Default 20 ms. */
   offerRetryDelayMs?: number;
+  /** Interval for periodic stalled-ride sweep in ms (0 disables timer). Default 0 (opt-in). */
+  stalledSweepIntervalMs?: number;
   h3MatcherOwnerRes?: number;
   metricsRegistry?: Registry;
   producer?: {
@@ -96,6 +98,8 @@ export class DispatchEngine {
   private offerRetryDelayMs: number;
   private h3MatcherOwnerRes: number;
   private batchTimer?: NodeJS.Timeout;
+  private sweepTimer?: NodeJS.Timeout;
+  private stalledSweepIntervalMs: number;
   private lastBatchRunMs = Date.now();
   private forceFallback = false;
   private degradedUntilMs = 0;
@@ -118,6 +122,7 @@ export class DispatchEngine {
     this.degradeCooldownMs = options.degradeCooldownMs ?? 10_000;
     this.maxOfferCreateRetries = options.maxOfferCreateRetries ?? 3;
     this.offerRetryDelayMs = options.offerRetryDelayMs ?? 20;
+    this.stalledSweepIntervalMs = options.stalledSweepIntervalMs ?? 0;
     this.h3MatcherOwnerRes = options.h3MatcherOwnerRes ?? 6;
 
     const registry = options.metricsRegistry;
@@ -147,6 +152,9 @@ export class DispatchEngine {
     if (this.policyName === 'batched' && this.batchWindowMs > 0) {
       this.startBatchTimer();
     }
+    if (this.stalledSweepIntervalMs > 0) {
+      this.startStalledSweepTimer();
+    }
   }
 
   startBatchTimer(): void {
@@ -169,8 +177,25 @@ export class DispatchEngine {
     }
   }
 
+  startStalledSweepTimer(): void {
+    if (this.sweepTimer || this.stalledSweepIntervalMs <= 0) return;
+    this.sweepTimer = setInterval(() => {
+      this.sweepStalledRides().catch((err: unknown) => {
+        logger.error({ err }, 'scheduled stalled-ride sweep failed');
+      });
+    }, this.stalledSweepIntervalMs);
+  }
+
+  stopStalledSweepTimer(): void {
+    if (this.sweepTimer) {
+      clearInterval(this.sweepTimer);
+      this.sweepTimer = undefined;
+    }
+  }
+
   stop(): void {
     this.stopBatchTimer();
+    this.stopStalledSweepTimer();
     this.regionPendingRides.clear();
   }
 
@@ -327,6 +352,32 @@ export class DispatchEngine {
       logger.warn({ err, rideId }, 'could not load ride from core-api');
       return undefined;
     }
+  }
+
+  /**
+   * Periodic runtime sweep: recovers rides missed in core-api and expires in-memory rides that
+   * stalled past `matchingTimeoutMs` with no active PENDING offer.
+   */
+  async sweepStalledRides(nowMs = Date.now()): Promise<{ recovered: number; expired: number }> {
+    let expired = 0;
+
+    for (const ride of Array.from(this.activeRides.values())) {
+      if (nowMs - ride.requestedAtMs <= this.matchingTimeoutMs) continue;
+
+      const pendingOffers = await this.options.db
+        .select()
+        .from(offers)
+        .where(and(eq(offers.rideId, ride.rideId), eq(offers.status, 'PENDING')))
+        .limit(1);
+
+      if (pendingOffers.length > 0) continue;
+
+      await this.handleNoDriverFound(ride.rideId);
+      expired += 1;
+    }
+
+    const { recovered } = await this.recoverPendingRides();
+    return { recovered, expired };
   }
 
   /**
