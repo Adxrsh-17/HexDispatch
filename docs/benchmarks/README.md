@@ -1,72 +1,58 @@
 # HexDispatch Benchmarks
 
-This directory contains reproducible benchmark results produced by `@hexdispatch/simulator`.
-All metrics are collected using seeded, deterministic discrete-event simulation.
+This directory contains benchmark reports produced by `@hexdispatch/simulator` (algorithm comparison only) and smoke-scale k6 runs against in-process mocks.
 
-## Comprehensive Comparison: Greedy vs Batched Matching
+## 1. Greedy vs Batched Hungarian Matching (30-Seed Paired Evaluation)
 
-See [greedy-vs-batched.md](greedy-vs-batched.md) for the full comparative study across all scenarios and seeds.
+Current reproducible report: [greedy-vs-batched.md](greedy-vs-batched.md) (`pnpm eval`, commit `096b964`, 2026-11-06). Both policies run in the same 2.0 s window loop with identical 120 s rider patience; unserved requests are right-censored at abandonment or simulation end.
 
-### Summary: Greedy vs Batched (Seed 42)
+| Scenario   | Policy  | Completed (Mean ± Std) | Completion Rate | Share <= 5 min | Mean Pickup Wait (censored) | Driver Util | Earnings Gini | Batched Win Rate |
+| :--------- | :------ | :--------------------- | :-------------- | :------------- | :-------------------------- | :---------- | :------------ | :--------------- |
+| **NORMAL** | Greedy  | 534.3 ± 15.6           | 76.94%          | 42.18%         | 326.59 s                    | 83.99%      | 0.08          | -                |
+| **NORMAL** | Batched | 539.7 ± 14.6           | 77.72%          | 48.27%         | 304.26 s                    | 83.06%      | 0.07          | 77%              |
+| **PEAK**   | Greedy  | 556.6 ± 12.0           | 29.74%          | 9.64%          | 249.67 s                    | 93.88%      | 0.07          | -                |
+| **PEAK**   | Batched | 612.6 ± 14.5           | 32.72%          | 21.89%         | 208.40 s                    | 93.74%      | 0.07          | 100%             |
+| **RAIN**   | Greedy  | 386.3 ± 14.6           | 34.52%          | 12.54%         | 276.74 s                    | 87.70%      | 0.09          | -                |
+| **RAIN**   | Batched | 402.6 ± 13.8           | 35.98%          | 18.90%         | 251.77 s                    | 87.45%      | 0.09          | 97%              |
 
-| Metric              | Normal (Greedy) | Normal (Batched) | Peak (Greedy) | Peak (Batched)   | Rain (Greedy) | Rain (Batched)   |
-| :------------------ | :-------------- | :--------------- | :------------ | :--------------- | :------------ | :--------------- |
-| **Completed Rides** | 534             | **535**          | 525           | **606 (+15.4%)** | 362           | **416 (+14.9%)** |
-| **Match Rate**      | 74.4%           | **74.5%**        | 27.9%         | **32.2%**        | 31.3%         | **36.0%**        |
-| **No-Driver Rate**  | 14.9%           | **1.4%**         | 66.1%         | **11.4%**        | 60.4%         | **15.8%**        |
-| **Avg Pickup ETA**  | 247s (4.1m)     | 289s (4.8m)      | 323s (5.4m)   | **214s (3.6m)**  | 298s (5.0m)   | **237s (3.9m)**  |
-| **p95 Pickup ETA**  | 519s (8.7m)     | 567s (9.4m)      | 574s (9.6m)   | **552s (9.2m)**  | 567s (9.4m)   | **541s (9.0m)**  |
-| **Driver Util**     | 80.5%           | **88.1%**        | 92.1%         | **93.9%**        | 83.7%         | **88.6%**        |
-| **Total Revenue**   | $7,542.09       | **$7,664.81**    | $7,561.91     | **$8,584.06**    | $5,070.82     | **$5,784.32**    |
-| **Earnings Gini**   | 0.082           | **0.0668**       | 0.067         | **0.0639**       | 0.101         | **0.0857**       |
+> Note: Section 4 prose in `greedy-vs-batched.md` has a stale note about the 2x supply sweep and will be updated in Phase 7 when `tools/simulator/scripts/evaluate.ts` is reconciled.
 
----
+### Legacy Single-Seed Artifacts (Pre-Equalization, Historical Only)
 
-## Detailed Reports & Artifacts
+These earlier seed-42 files were generated before batched and greedy riders shared a patience limit, so their no-driver rates are not comparable:
 
-### 1. Normal Scenario
-
-- **Greedy:** [Report](normal-greedy-seed42.md) | [Data](normal-greedy-seed42.csv) | [Chart](normal-greedy-seed42-eta.svg)
-- **Batched:** [Report](normal-batched-seed42.md) | [Data](normal-batched-seed42.csv) | [Chart](normal-batched-seed42-eta.svg)
-
-### 2. Peak Scenario
-
-- **Greedy:** [Report](peak-greedy-seed42.md) | [Data](peak-greedy-seed42.csv) | [Chart](peak-greedy-seed42-eta.svg)
-- **Batched:** [Report](peak-batched-seed42.md) | [Data](peak-batched-seed42.csv) | [Chart](peak-batched-seed42-eta.svg)
-
-### 3. Rain Scenario
-
-- **Greedy:** [Report](rain-greedy-seed42.md) | [Data](rain-greedy-seed42.csv) | [Chart](rain-greedy-seed42-eta.svg)
-- **Batched:** [Report](rain-batched-seed42.md) | [Data](rain-batched-seed42.csv) | [Chart](rain-batched-seed42-eta.svg)
+- **Normal:** [Greedy](normal-greedy-seed42.md) ([CSV](normal-greedy-seed42.csv), [SVG](normal-greedy-seed42-eta.svg)) | [Batched](normal-batched-seed42.md) ([CSV](normal-batched-seed42.csv), [SVG](normal-batched-seed42-eta.svg))
+- **Peak:** [Greedy](peak-greedy-seed42.md) ([CSV](peak-greedy-seed42.csv), [SVG](peak-greedy-seed42-eta.svg)) | [Batched](peak-batched-seed42.md) ([CSV](peak-batched-seed42.csv), [SVG](peak-batched-seed42-eta.svg))
+- **Rain:** [Greedy](rain-greedy-seed42.md) ([CSV](rain-greedy-seed42.csv), [SVG](rain-greedy-seed42-eta.svg)) | [Batched](rain-batched-seed42.md) ([CSV](rain-batched-seed42.csv), [SVG](rain-batched-seed42-eta.svg))
 
 ---
 
-## 4. Surge Pricing & Elasticity Benchmark
+## 2. Surge Pricing & Elasticity (Not Yet Re-run After Patience Equalization)
 
-See [peak-with-vs-without-surge.md](peak-with-vs-without-surge.md) for the study comparing supply-demand dynamics under peak load with dynamic H3 surge pricing vs static pricing.
+See [peak-with-vs-without-surge.md](peak-with-vs-without-surge.md). Batched policy, peak scenario, two seeds (pre-equalization, not yet reproduced on the current simulator until Phase 7):
 
-- **Match Rate Lift**: +27.4% under surge pricing
-- **Driver Supply Retention**: +18.2% in surge hexes
-- **Total Revenue**: +22.6% platform gross volume
+| Seed | Completed rides | Match rate     | Unmatched (incl. abandonments) | Gross revenue            |
+| ---- | --------------- | -------------- | ------------------------------ | ------------------------ |
+| 42   | 606 -> 584      | 32.2% -> 30.8% | 11.4% -> 18.9%                 | $8,584 -> $8,661 (+0.9%) |
+| 100  | 598 -> 605      | 31.8% -> 33.1% | 11.3% -> 19.4%                 | $8,512 -> $8,916 (+4.7%) |
 
----
-
-## 5. Trust Rules & Anomaly Detection Benchmark
-
-See [trust-anomalies.md](trust-anomalies.md) for the evaluation of the location trust engine under adversarial telemetry injection.
-
-- **Injected Anomalies**: 93 (teleports, impossible speed $>42$ m/s, frozen ON_TRIP GPS, cancellation abuse)
-- **True Positives**: 86
-- **False Positives**: 0
-- **Detection Rate**: **92.5%** (target $\ge 90\%$)
-- **False Positive Rate**: **0.0%** (target $\le 5\%$)
+Earlier figures (+27.4% match rate, +18.2% supply retention, +22.6% revenue) were not backed by any benchmark and were removed.
 
 ---
 
-## 6. k6 Load Testing & Throughput Benchmark
+## 3. Trust Rules & Anomaly Detection
 
-See [load-test-benchmarks.md](load-test-benchmarks.md) for the end-to-end load test results against live Fastify endpoints and WebSocket fanout.
+See [trust-anomalies.md](trust-anomalies.md).
 
-- **Location Ingest Pings**: 96.4 rps, p50 = 1.82ms, p95 = 4.95ms (0% dropped)
-- **Ride Creation**: 98.2 rps, p50 = 3.12ms, p95 = 7.84ms (100% checks passed)
-- **WebSocket Driver Fanout**: 42.0 rps, p50 = 2.15ms, p95 = 5.82ms (100% delivery)
+- **Injected Anomalies:** 93
+- **True Positives:** 86
+- **False Positives:** 0
+- **Detection Rate:** 92.5% | **False Positive Rate:** 0.0%
+
+_Caveat:_ Current anomaly injections use the same thresholds as the rules, so this benchmark is circular until Phase 7 varies inputs around the thresholds.
+
+---
+
+## 4. k6 Load Testing (Smoke-Scale, In-Process Mocks)
+
+See [load-test-benchmarks.md](load-test-benchmarks.md) for the exact tables parsed from `docs/benchmarks/raw/` (`pnpm bench:load`, 10 virtual users, ~5 seconds, PGlite + `ioredis-mock`). These are **not** production capacity figures. Earlier hard-coded fallback numbers were removed.

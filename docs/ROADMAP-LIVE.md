@@ -6,7 +6,7 @@
 
 ## 1. Executive Summary & Audit Baseline
 
-The core algorithmic foundations of HexDispatch (Kuhn-Munkres bipartite matching, discrete-event city simulation with exact request conservation, EWMA surge control, and double-entry ledger math) are mathematically sound and thoroughly verified. However, as documented in [`docs/REVIEW.md`](REVIEW.md), the surrounding microservice runtime relies heavily on in-process substitutions:
+The core algorithmic foundations of HexDispatch (Kuhn-Munkres bipartite matching, discrete-event city simulation with exact request conservation, EWMA surge control, and double-entry ledger math) are mathematically sound and thoroughly verified. However, the surrounding microservice runtime relies heavily on in-process substitutions:
 
 - **Storage & State:** PGlite (`@electric-sql/pglite`) and `ioredis-mock` replace real PostgreSQL 16 and Redis 7 in automated tests and `pnpm demo`.
 - **Event Bus:** `demo.ts` and unit test flows bypass Apache Kafka/Redpanda via direct in-memory method invocations.

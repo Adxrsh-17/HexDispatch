@@ -30,4 +30,4 @@ These are automated tests in the repository, run with `pnpm test` (in-process, o
 
 ## Not yet tested against real infrastructure
 
-Real Postgres, Redis and Kafka failure behaviour. The `*.testcontainers.test.ts` suites exist but need Docker.
+Real Redis and Kafka failure behaviour. The 4 PostgreSQL 16 `*.testcontainers.test.ts` suites run in CI (`.github/workflows/ci.yml`); Redis and Redpanda integration tests are planned for Phase 6.

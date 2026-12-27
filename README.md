@@ -1,6 +1,6 @@
 # HexDispatch
 
-> **A high-throughput, geo-distributed ride-sharing dispatch microservices platform built with TypeScript, Node.js, Fastify, Uber H3, Redis, Apache Kafka, and PostgreSQL.**
+> **A ride-sharing dispatch microservices platform built with TypeScript, Node.js, Fastify, Uber H3, Redis, Kafka API (Redpanda), and PostgreSQL.**
 
 Unlike conventional CRUD ride-hailing tutorials that greedily assign the single closest driver, **HexDispatch** treats dispatch as an algorithmic optimization problem over space and time:
 
@@ -80,14 +80,14 @@ flowchart TD
 
 ## Microservices Topology
 
-| Service        | Port | Database              | Primary Responsibilities                                                    |
-| -------------- | ---- | --------------------- | --------------------------------------------------------------------------- |
-| **`gateway`**  | 3000 | In-Memory / Redis     | Edge routing, JWT validation, driver WebSocket telemetry fanout.            |
-| **`core-api`** | 3001 | PostgreSQL (Drizzle)  | Rider/driver accounts, ride state machine, transactional outbox relay.      |
-| **`location`** | 3002 | Redis Geospatial + H3 | Driver location ingestion, trust anomaly filtering, radius search.          |
-| **`dispatch`** | 3003 | PostgreSQL + Redis    | 2-second batched H3 Hungarian matching, atomic Lua claims, greedy fallback. |
-| **`pricing`**  | 3004 | In-Memory + Redis     | Realtime H3 cell supply/demand ratio, EWMA smoothing, surge pricing.        |
-| **`payment`**  | 3005 | PostgreSQL (Drizzle)  | Idempotent payments saga, double-entry ledger, mock PSP client.             |
+| Service        | Port | Database                      | Primary Responsibilities                                                    |
+| -------------- | ---- | ----------------------------- | --------------------------------------------------------------------------- |
+| **`gateway`**  | 3000 | In-Memory / Redis             | Edge routing, JWT validation, driver WebSocket telemetry fanout.            |
+| **`core-api`** | 3001 | PostgreSQL (Drizzle)          | Rider/driver accounts, ride state machine, transactional outbox relay.      |
+| **`location`** | 3002 | Redis (H3 cell sets + hashes) | Driver location ingestion, trust anomaly filtering, radius search.          |
+| **`dispatch`** | 3003 | PostgreSQL + Redis            | 2-second batched H3 Hungarian matching, atomic Lua claims, greedy fallback. |
+| **`pricing`**  | 3004 | In-Memory + Redis             | Realtime H3 cell supply/demand ratio, EWMA smoothing, surge pricing.        |
+| **`payment`**  | 3005 | PostgreSQL (Drizzle)          | Idempotent payments saga, double-entry ledger, mock PSP client.             |
 
 ---
 
@@ -172,12 +172,12 @@ Evaluated via `pnpm eval` on commit `096b964` (2026-11-06). Both policies run in
 | **RAIN**   | Greedy      | 386.3 ± 14.6           | 34.5%           | 12.5%         | 276.7 s                     | 87.7%       | 0.089         | -                |
 | **RAIN**   | **Batched** | **402.6 ± 13.8**       | **36.0%**       | **18.9%**     | **251.8 s**                 | **87.4%**   | **0.088**     | **97%**          |
 
-> **Sensitivity & Fair Comparison Summary:**
+> **Sensitivity & Fair Comparison Summary (read against `docs/benchmarks/greedy-vs-batched.md`):**
 >
-> 1. **Peak Contention:** Under peak demand, Batched Hungarian matching completes **+56.0 [51.2, 60.7] more rides** with a **100% win rate**, doubling the share of riders picked up within 5 minutes.
-> 2. **Rain Shock:** In monsoon conditions (reduced vehicle speeds and sudden demand burst), Batched completes **+16.4 [13.3, 19.5] rides**.
-> 3. **Normal Scenario:** In balanced conditions, Batched yields a slight throughput advantage (+5.4 rides), with virtually identical completion rates (~74-75%).
-> 4. **Where Batching Does Nothing / Hurts:** In oversupplied conditions (2x driver supply: 240 drivers), both policies serve >90% of requests with negligible difference; long 5s windows under high supply add unnecessary wait time without improving match quality.
+> 1. **Peak Contention:** Under peak demand, Batched Hungarian matching completes **+56.0 [51.2, 60.7] more rides** with a **100% win rate**, more than doubling the share of riders picked up within 5 minutes (9.6% -> 21.9%).
+> 2. **Rain Shock:** In monsoon conditions (reduced vehicle speeds and sudden demand burst), Batched completes **+16.4 [13.3, 19.5] rides** (97% win rate).
+> 3. **Normal Scenario:** In balanced conditions, Batched yields a smaller throughput advantage (+5.4 [3.2, 7.7] rides; completion rates 76.9% vs 77.7%, 77% win rate).
+> 4. **Sensitivity sweep note:** In the 2x driver supply sweep (240 drivers, peak, 10 seeds), Batched still completed **+69.2 to +70.3 more rides** (+3.7% completion rate, 100% win rate) over Greedy in the table; the generated prose in `greedy-vs-batched.md` under section 4 currently overstates oversupply as identical and will be corrected in Phase 7 alongside the ablation script.
 
 ### 2. Surge Pricing & Elasticity
 
@@ -188,7 +188,7 @@ Full report: [`docs/benchmarks/peak-with-vs-without-surge.md`](docs/benchmarks/p
 | 42   | 606 -> 584      | 32.2% -> 30.8% | 11.4% -> 18.9%                 | $8,584 -> $8,661 (+0.9%) |
 | 100  | 598 -> 605      | 31.8% -> 33.1% | 11.3% -> 19.4%                 | $8,512 -> $8,916 (+4.7%) |
 
-Surge did **not** reliably improve fulfilment in these runs: completed rides fell on one seed and rose by 1.2% on the other, while 6.6-8.4% of riders abandoned because of price. Revenue rose modestly. These are the only surge results; earlier README figures (+27% match rate, +18% supply, +23% revenue) were not backed by any benchmark and were removed.
+Surge did **not** reliably improve fulfilment in these runs: completed rides fell on one seed and rose by 1.2% on the other, while 6.6-8.4% of riders abandoned because of price. Revenue rose modestly. Note: these two-seed runs pre-date the equalized-patience simulator change and are not yet reproduced on the current simulator (Phase 7). Earlier README figures (+27% match rate, +18% supply, +23% revenue) were not backed by any benchmark and were removed.
 
 ### 3. Trust Rules Engine (Adversarial GPS Ingestion)
 
@@ -200,6 +200,8 @@ Full report: [`docs/benchmarks/trust-anomalies.md`](docs/benchmarks/trust-anomal
 - **Detection Rate**: **92.5%** (target $\ge 90\%$)
 - **False Positive Rate**: **0.0%** (target $\le 5\%$)
 
+_Caveat:_ Injection parameters currently match the rule thresholds (e.g., 42 m/s speed, 500 m teleport), so this benchmark is circular until Phase 7 varies inputs around the thresholds.
+
 ### 4. Load tests: smoke-scale, not a capacity measurement
 
 `pnpm bench:load` runs the k6 scripts in `tools/load-tests/` (needs the `k6` binary on PATH or `K6_BIN`) against in-process servers backed by PGlite and an in-memory Redis: 10 virtual users for about 5 seconds each. Results, parsed from the raw k6 summaries (`docs/benchmarks/raw/`), are in [`docs/benchmarks/load-test-benchmarks.md`](docs/benchmarks/load-test-benchmarks.md). They show how fast 10 looping users ran against mocks on one laptop. They are **not** throughput limits and say nothing about real Postgres, Redis or Kafka. Earlier published figures were hard-coded fallback constants, not k6 output, and were removed.
@@ -210,10 +212,10 @@ Full report: [`docs/benchmarks/trust-anomalies.md`](docs/benchmarks/trust-anomal
 
 1. **Batched Hungarian Assignment vs Greedy Dispatch**:
    - _Decision_: Group ride requests into 2-second windows per H3 resolution 6 cell and solve the minimum-cost bipartite assignment via the Kuhn-Munkres algorithm.
-   - _Trade-off_: Introduces a fixed 2-second request latency budget, but yields the minimum total cost for each window. In the simulator this completes roughly 2% (normal) to 12% (peak) more rides than greedy matching in the same window loop; the headline no-driver-rate drop in the table above is mostly a patience difference.
+   - _Trade-off_: Introduces a fixed 2-second request latency budget, but yields the minimum total cost for each window. In the 30-seed equalized-patience evaluation (`pnpm eval`), Batched completes +1.0% (normal), +4.2% (rain), and +10.1% (peak) more rides than greedy matching inside the same window loop.
 2. **Atomic Driver Claiming via Redis Lua Scripts**:
-   - _Decision_: When an offer is generated, an atomic Redis Lua script claims the driver key with a 15-second TTL.
-   - _Trade-off_: Adds an in-memory dependency for dispatch concurrency, but completely prevents dual-booking race conditions across geo-sharded matcher nodes.
+   - _Decision_: When an offer is generated, an atomic Redis Lua script (`apps/dispatch/src/services/driver-claim.ts`, no non-atomic fallback) claims the driver key with a 15-second TTL.
+   - _Trade-off_: Adds an in-memory dependency for dispatch concurrency. It prevents double-booking in in-process tests (`apps/dispatch/test/hardening.test.ts`, `apps/dispatch/test/concurrency.test.ts`); concurrent tests against real Redis are open work (Phase 6).
 3. **Transactional Outbox Pattern**:
    - _Decision_: Database state mutations write outgoing events to an `outbox` table within the same ACID transaction. An asynchronous worker tails the table and publishes to Kafka.
    - _Trade-off_: Slight event propagation latency ($\sim 50\text{ ms}$), but eliminates two-phase commit (2PC) distributed locks and guarantees at-least-once event delivery.
@@ -226,25 +228,32 @@ Full report: [`docs/benchmarks/trust-anomalies.md`](docs/benchmarks/trust-anomal
 ## Honest Limitations
 
 - **Routing Distance vs Great-Circle Haversine**: The simulation and pricing engines utilize H3 cell distances and haversine approximations with traffic multiplier curves rather than real-time OSRM / Google Maps road network routing graphs.
-- **Simulator scale is unmeasured**: the simulator is a single-threaded event loop; the largest committed scenarios use 120 drivers and about 1,900 requests.
-- **Simulator rider patience differs by policy**: batched riders wait without a deadline; greedy riders are dropped after three attempts. Completed rides are the comparable metric (see the benchmark note above).
-- **Tests do not touch real infrastructure by default**: integration tests use PGlite and an in-memory Redis. The Testcontainers suites need Docker and were not run in the last review. There is no Kafka test and no OpenTelemetry tracing yet.
-- **Payments**: `trip.state.changed` carries no fare, so the saga uses a placeholder amount; the mock PSP does not model duplicate or out-of-order callbacks.
-- **Sharding**: `ride.requested` is keyed by the res-8 pickup cell, not the res-6 owner cell, so one region can be consumed by several dispatch instances.
+- **Simulator scale and scope**: The simulator is a single-threaded event loop for deterministic algorithm comparison only (not a production throughput benchmark); the largest committed scenarios use up to 240 drivers (sensitivity sweep) and about 1,900 requests.
+- **Trust anomaly benchmark is circular**: Current anomaly injections match the rule thresholds (Phase 7 will vary inputs around the thresholds).
+- **Tests against real infrastructure**: PostgreSQL 16 Testcontainers integration suites run and pass in CI (4 suites, 5 tests; CI explicitly prints `RAN` / `SKIPPED` / `FAILED`). Most other integration tests still use PGlite and `ioredis-mock`. There is no Redis concurrency test, no Kafka/Redpanda integration test, and no OpenTelemetry tracing yet (Phases 6 and 8).
+- **Payments**: `trip.state.changed` carries no fare, so the saga uses a placeholder amount (`50000`); the event is marked processed before the saga row is committed; the mock PSP does not model duplicate or out-of-order callbacks (Phase 2).
+- **Auth & dependencies**: `/auth/refresh` does not yet reject access tokens or rotate/revoke refresh tokens; `pnpm audit --prod` still has high/moderate advisories (Phase 3).
+- **Sharding & indexes**: `ride.requested` is keyed by the res-8 pickup cell (`apps/core-api/src/routes/rides.ts`), not the res-6 owner cell, so one region can be consumed by several dispatch instances; most schemas lack query indexes (Phase 5).
+- **Dispatch reliability**: Greedy mode does not yet retry failed offer creation; there is no periodic sweep for stalled rides; dispatch writes to DB and Kafka without an outbox (Phase 4).
 - **In-Memory Bipartite Matcher**: The Hungarian algorithm operates in $O(V^3)$ worst-case time complexity. For extreme density ($> 1,000$ rides/drivers per cell window), spatial resolution must be increased to H3 resolution 8 to constrain bipartite graph cardinality.
 
 ---
 
 ## Project Status
 
-Built phase by phase; see [`docs/REVIEW.md`](docs/REVIEW.md) for an independent audit with the open problems. Implemented and tested in-process: core-api state machine and outbox, location index, dispatch (greedy and batched Hungarian), simulator, surge engine, payment saga and ledger, trust rules. Not yet verified against real Postgres/Redis/Kafka: everything that needs Docker.
+Implemented and tested in-process: core-api state machine and outbox, location index, dispatch (greedy and batched Hungarian), simulator with equalized 120 s patience, surge engine, payment saga and ledger, trust rules. Four PostgreSQL 16 Testcontainers suites run in CI with explicit status reporting (`.github/workflows/ci.yml`). Real Redis and Redpanda tests, tracing, and live compose load tests are open work.
 
-- [x] Scaffold, Phases 1-9 implemented (see the review for caveats per phase)
-- [ ] Phase 0 gaps: OpenTelemetry tracing, Kafka wrapper integration test
-- [ ] Payments: fare in `trip.state.changed`, duplicate/out-of-order PSP callbacks
-- [x] Real-infrastructure test run: PostgreSQL 16 Testcontainers integration suites for core-api, dispatch, payment, and pricing passing in CI
-- [ ] Real k6 load test against production cluster, real failure injection
-- [ ] Simulator: give batched riders a patience limit
+- [x] Phase 0: Baseline verification, CI Testcontainers status reporting, `pnpm demo` in CI, PR template
+- [x] Phase 1: Honest README and benchmark index aligned with code and committed reports
+- [ ] Phase 2: Real fare in `trip.state.changed`, atomic consumer mark + saga, duplicate/out-of-order PSP callbacks
+- [ ] Phase 3: Refresh-token validation/rotation/revocation, clear high-severity `pnpm audit --prod` findings
+- [ ] Phase 4: Greedy offer-creation retry, stalled-ride sweep, dispatch outbox
+- [ ] Phase 5: Key `ride.requested` by res-6 owner cell, DB indexes + `EXPLAIN`, batch driver fetch per region
+- [ ] Phase 6: Real Redis claim concurrency test, Redpanda retry/DLQ test, full ride on real Postgres/Redis/Redpanda
+- [ ] Phase 7: Non-circular trust-anomaly inputs, commit ablation script, reconcile benchmark report prose
+- [ ] Phase 8: OpenTelemetry tracing, multi-minute k6 load test against compose, real container failure injection
+- [ ] Phase 9: Static side-by-side simulation replay UI
+- [ ] Phase 10: Final README polish, clean-clone check, `v1.0.0` release
 
 ---
 
