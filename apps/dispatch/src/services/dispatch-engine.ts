@@ -15,6 +15,7 @@ import {
   type MatchingPolicy,
   GreedyPolicy,
   DEFAULT_MATCHING_CONFIG,
+  haversineMeters,
 } from '@hexdispatch/matching';
 import { AppError, createLogger, internalFetch } from '@hexdispatch/shared';
 import { processedEvents, offers } from '../db/schema';
@@ -602,16 +603,25 @@ export class DispatchEngine {
 
       if (eligibleRides.length === 0) continue;
 
-      // Collect drivers near pickups of eligible rides
+      // Collect drivers once per region per window (centroid + spread + 10 km search margin)
+      const avgLat =
+        eligibleRides.reduce((sum, r) => sum + r.pickup.lat, 0) / eligibleRides.length;
+      const avgLng =
+        eligibleRides.reduce((sum, r) => sum + r.pickup.lng, 0) / eligibleRides.length;
+      const regionCenter = { lat: avgLat, lng: avgLng };
+      const maxSpreadKm = eligibleRides.reduce(
+        (max, r) => Math.max(max, haversineMeters(regionCenter, r.pickup) / 1000),
+        0,
+      );
+      const searchRadiusKm = Math.min(25, Math.ceil(10 + maxSpreadKm));
+
       const driversMap = new Map<string, DriverCandidate>();
-      for (const ride of eligibleRides) {
-        const nearby = await this.fetchNearbyDrivers(ride.pickup);
-        for (const d of nearby) {
-          if (!driversMap.has(d.id)) {
-            const claim = await this.options.claimService.getClaim(d.id);
-            if (!claim) {
-              driversMap.set(d.id, d);
-            }
+      const nearby = await this.fetchNearbyDrivers(regionCenter, searchRadiusKm, 100);
+      for (const d of nearby) {
+        if (!driversMap.has(d.id)) {
+          const claim = await this.options.claimService.getClaim(d.id);
+          if (!claim) {
+            driversMap.set(d.id, d);
           }
         }
       }
@@ -765,16 +775,17 @@ export class DispatchEngine {
     await this.notifyRealtime(`ride:${rideId}`, 'NO_DRIVER_FOUND', { rideId });
   }
 
-  private async fetchNearbyDrivers(pickup: {
-    lat: number;
-    lng: number;
-  }): Promise<DriverCandidate[]> {
+  private async fetchNearbyDrivers(
+    pickup: { lat: number; lng: number },
+    radiusKm = 10,
+    limit = 50,
+  ): Promise<DriverCandidate[]> {
     if (!this.options.locationUrl) {
       return [];
     }
 
     try {
-      const url = `${this.options.locationUrl}/drivers/nearby?lat=${pickup.lat}&lng=${pickup.lng}&radiusKm=10&status=AVAILABLE&limit=50`;
+      const url = `${this.options.locationUrl}/drivers/nearby?lat=${pickup.lat}&lng=${pickup.lng}&radiusKm=${radiusKm}&status=AVAILABLE&limit=${limit}`;
       const res = await internalFetch(url);
       if (!res.ok) {
         return [];
