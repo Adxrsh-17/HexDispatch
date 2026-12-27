@@ -2,6 +2,13 @@ import type { Kafka, Producer, Consumer, EachMessagePayload } from 'kafkajs';
 import { Counter, type Registry } from 'prom-client';
 import { dlqTopic } from '@hexdispatch/contracts';
 import { createLogger } from './logger';
+import {
+  TRACEPARENT_HEADER,
+  extractHeaderString,
+  getActiveTraceparent,
+  parseTraceparent,
+  runWithSpan,
+} from './tracing';
 
 const logger = createLogger({ service: 'kafka' });
 
@@ -87,9 +94,14 @@ export class KafkaProducer {
     await this.connect();
     try {
       const value = typeof payload === 'string' ? payload : JSON.stringify(payload);
+      const mergedHeaders: Record<string, string> = { ...(headers ?? {}) };
+      if (!mergedHeaders[TRACEPARENT_HEADER]) {
+        const traceparent = getActiveTraceparent();
+        if (traceparent) mergedHeaders[TRACEPARENT_HEADER] = traceparent;
+      }
       await this.producer.send({
         topic,
-        messages: [{ key, value, headers }],
+        messages: [{ key, value, headers: mergedHeaders }],
       });
       this.metrics.messagesTotal.labels(topic, 'published').inc();
     } catch (err) {
@@ -107,7 +119,12 @@ export class KafkaProducer {
     for (const msg of messages) {
       const list = grouped.get(msg.topic) ?? [];
       const value = typeof msg.payload === 'string' ? msg.payload : JSON.stringify(msg.payload);
-      list.push({ key: msg.key, value, headers: msg.headers });
+      const mergedHeaders: Record<string, string> = { ...(msg.headers ?? {}) };
+      if (!mergedHeaders[TRACEPARENT_HEADER]) {
+        const traceparent = getActiveTraceparent();
+        if (traceparent) mergedHeaders[TRACEPARENT_HEADER] = traceparent;
+      }
+      list.push({ key: msg.key, value, headers: mergedHeaders });
       grouped.set(msg.topic, list);
     }
 
@@ -183,7 +200,22 @@ export class KafkaConsumer {
 
         while (attempt <= maxRetries) {
           try {
-            await handler(parsedPayload, eachMessagePayload);
+            const parent = parseTraceparent(
+              extractHeaderString(message.headers, TRACEPARENT_HEADER),
+            );
+            await runWithSpan(
+              `kafka.consume ${topic}`,
+              {
+                service: this.groupId,
+                parent,
+                attributes: {
+                  'messaging.system': 'kafka',
+                  'messaging.destination.name': topic,
+                  'messaging.kafka.consumer.group': this.groupId,
+                },
+              },
+              () => handler(parsedPayload, eachMessagePayload),
+            );
             this.metrics.messagesTotal.labels(topic, 'consumed').inc();
             return;
           } catch (err) {

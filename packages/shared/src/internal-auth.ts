@@ -1,6 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { AppError } from './errors';
+import { TRACEPARENT_HEADER, getActiveTraceparent } from './tracing';
 
 /**
  * Service-to-service authentication.
@@ -39,10 +40,14 @@ export function internalHeaders(extra: Record<string, string> = {}): Record<stri
   return { [INTERNAL_TOKEN_HEADER]: resolveInternalToken(), ...extra };
 }
 
-/** `fetch` that always carries the internal token. Use for every call between our own services. */
+/** `fetch` that always carries the internal token and active W3C traceparent. */
 export function internalFetch(input: string | URL, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
   headers.set(INTERNAL_TOKEN_HEADER, resolveInternalToken());
+  if (!headers.has(TRACEPARENT_HEADER)) {
+    const traceparent = getActiveTraceparent();
+    if (traceparent) headers.set(TRACEPARENT_HEADER, traceparent);
+  }
   return fetch(input, { ...init, headers });
 }
 

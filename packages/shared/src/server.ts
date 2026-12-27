@@ -4,11 +4,24 @@ import { collectDefaultMetrics, Histogram, Registry } from 'prom-client';
 import { ZodError } from 'zod';
 import { AppError, type ErrorBody } from './errors';
 import { createLogger } from './logger';
+import {
+  TRACEPARENT_HEADER,
+  TRACE_ID_HEADER,
+  enterTraceContext,
+  formatTraceparent,
+  parseTraceparent,
+  startSpan,
+  type ActiveSpan,
+} from './tracing';
 
 declare module 'fastify' {
   interface FastifyInstance {
     /** Per-server prom-client registry served at /metrics. Register service metrics here. */
     metrics: Registry;
+  }
+  interface FastifyRequest {
+    traceSpan?: ActiveSpan;
+    traceId?: string;
   }
 }
 
@@ -48,8 +61,39 @@ export function buildServer(options: BuildServerOptions): FastifyInstance {
   });
   app.decorate('metrics', registry);
 
+  app.addHook('onRequest', async (request) => {
+    const incoming = request.headers[TRACEPARENT_HEADER];
+    const parent = parseTraceparent(Array.isArray(incoming) ? incoming[0] : incoming);
+    const span = startSpan(`${request.method} ${request.routeOptions.url ?? request.url}`, {
+      service,
+      parent,
+      attributes: {
+        'http.method': request.method,
+        'http.target': request.url,
+      },
+    });
+    request.traceSpan = span;
+    request.traceId = span.traceId;
+    enterTraceContext({
+      traceId: span.traceId,
+      spanId: span.spanId,
+      traceFlags: span.traceFlags,
+    });
+  });
+
   app.addHook('onSend', async (request, reply) => {
     reply.header('x-request-id', request.id);
+    if (request.traceSpan) {
+      reply.header(
+        TRACEPARENT_HEADER,
+        formatTraceparent({
+          traceId: request.traceSpan.traceId,
+          spanId: request.traceSpan.spanId,
+          traceFlags: request.traceSpan.traceFlags,
+        }),
+      );
+      reply.header(TRACE_ID_HEADER, request.traceSpan.traceId);
+    }
     reply.header('x-content-type-options', 'nosniff');
     reply.header('x-frame-options', 'DENY');
     reply.header('x-xss-protection', '0');
@@ -57,6 +101,9 @@ export function buildServer(options: BuildServerOptions): FastifyInstance {
     reply.header('referrer-policy', 'no-referrer');
   });
   app.addHook('onResponse', async (request, reply) => {
+    request.traceSpan?.end(reply.statusCode >= 500 ? 'ERROR' : 'OK', {
+      'http.status_code': reply.statusCode,
+    });
     httpDuration
       .labels(request.method, request.routeOptions.url ?? 'unmatched', String(reply.statusCode))
       .observe(reply.elapsedTime / 1000);
