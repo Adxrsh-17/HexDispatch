@@ -4,7 +4,7 @@ This directory contains benchmark reports produced by `@hexdispatch/simulator` (
 
 ## 1. Greedy vs Batched Hungarian Matching (30-Seed Paired Evaluation)
 
-Current reproducible report: [greedy-vs-batched.md](greedy-vs-batched.md) (`pnpm eval`, commit `096b964`, 2026-11-06). Both policies run in the same 2.0 s window loop with identical 120 s rider patience; unserved requests are right-censored at abandonment or simulation end.
+Current reproducible report: [greedy-vs-batched.md](greedy-vs-batched.md) (`pnpm eval`, commit `7bb8c8c`, 2026-12-27). Both policies run in the same 2.0 s window loop with identical 120 s rider patience; unserved requests are right-censored at abandonment or simulation end.
 
 | Scenario   | Policy  | Completed (Mean ± Std) | Completion Rate | Share <= 5 min | Mean Pickup Wait (censored) | Driver Util | Earnings Gini | Batched Win Rate |
 | :--------- | :------ | :--------------------- | :-------------- | :------------- | :-------------------------- | :---------- | :------------ | :--------------- |
@@ -15,7 +15,7 @@ Current reproducible report: [greedy-vs-batched.md](greedy-vs-batched.md) (`pnpm
 | **RAIN**   | Greedy  | 386.3 ± 14.6           | 34.52%          | 12.54%         | 276.74 s                    | 87.70%      | 0.09          | -                |
 | **RAIN**   | Batched | 402.6 ± 13.8           | 35.98%          | 18.90%         | 251.77 s                    | 87.45%      | 0.09          | 97%              |
 
-> Note: Section 4 prose in `greedy-vs-batched.md` has a stale note about the 2x supply sweep and will be updated in Phase 7 when `tools/simulator/scripts/evaluate.ts` is reconciled.
+Section 4 of `greedy-vs-batched.md` is now generated directly from the measured evaluation and sensitivity arrays (no hand-typed prose).
 
 ### Legacy Single-Seed Artifacts (Pre-Equalization, Historical Only)
 
@@ -27,29 +27,24 @@ These earlier seed-42 files were generated before batched and greedy riders shar
 
 ---
 
-## 2. Surge Pricing & Elasticity (Not Yet Re-run After Patience Equalization)
+## 2. Surge Pricing & Elasticity (10-Seed Paired Evaluation)
 
-See [peak-with-vs-without-surge.md](peak-with-vs-without-surge.md). Batched policy, peak scenario, two seeds (pre-equalization, not yet reproduced on the current simulator until Phase 7):
+Reproducible report: [peak-with-vs-without-surge.md](peak-with-vs-without-surge.md) (`pnpm eval:surge`, commit `7bb8c8c`, 2026-12-27, seeds 1..10, batched policy, equalized 120 s patience):
 
-| Seed | Completed rides | Match rate     | Unmatched (incl. abandonments) | Gross revenue            |
-| ---- | --------------- | -------------- | ------------------------------ | ------------------------ |
-| 42   | 606 -> 584      | 32.2% -> 30.8% | 11.4% -> 18.9%                 | $8,584 -> $8,661 (+0.9%) |
-| 100  | 598 -> 605      | 31.8% -> 33.1% | 11.3% -> 19.4%                 | $8,512 -> $8,916 (+4.7%) |
-
-Earlier figures (+27.4% match rate, +18.2% supply retention, +22.6% revenue) were not backed by any benchmark and were removed.
+- **Completed rides diff:** `+2.1 [-4.2, 7.9]` rides (60% win rate — CI crosses zero).
+- **Gross revenue diff:** `+$411.01 [345.67, 480.47]` USD (100% win rate).
+- **Surge-abandoned riders:** `125.5 ± 12.2` per run.
+- **Mean censored wait diff:** `-7.50 [-9.99, -5.41]` s (100% win rate).
 
 ---
 
-## 3. Trust Rules & Anomaly Detection
+## 3. Trust Rules & Threshold Boundary Probes
 
-See [trust-anomalies.md](trust-anomalies.md).
+Reproducible report: [trust-anomalies.md](trust-anomalies.md) (`pnpm eval:trust`, commit `7bb8c8c`, 2026-12-27). Non-circular probes varied around each rule threshold (11 anomaly, 8 benign):
 
-- **Injected Anomalies:** 93
-- **True Positives:** 86
-- **False Positives:** 0
-- **Detection Rate:** 92.5% | **False Positive Rate:** 0.0%
-
-_Caveat:_ Current anomaly injections use the same thresholds as the rules, so this benchmark is circular until Phase 7 varies inputs around the thresholds.
+- **True Positives:** 8 | **False Negatives:** 3 | **True Negatives:** 8 | **False Positives:** 0
+- **Recall on probes:** 72.7% | **False Positive Rate on probes:** 0.0%
+- Exposed blind spots: short-distance high-speed spikes (`dist <= 500 m` gate) and stationary GPS jitter >= 5 m.
 
 ---
 

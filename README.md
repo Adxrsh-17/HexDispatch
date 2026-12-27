@@ -161,7 +161,7 @@ All figures reported below are strictly measured and reproducible using determin
 
 Full comparative report: [`docs/benchmarks/greedy-vs-batched.md`](docs/benchmarks/greedy-vs-batched.md).
 
-Evaluated via `pnpm eval` on commit `096b964` (2026-11-06). Both policies run inside the **exact same windowed loop** with **identical 120s rider patience** and identical driver fleets; unserved requests are censored at abandonment or simulation end time (zero survivorship bias):
+Evaluated via `pnpm eval` on commit `7bb8c8c` (2026-12-27). Both policies run inside the **exact same windowed loop** with **identical 120s rider patience** and identical driver fleets; unserved requests are censored at abandonment or simulation end time (zero survivorship bias):
 
 | Scenario   | Policy      | Completed (Mean ± Std) | Completion Rate | Share <= 5min | Mean Pickup Wait (censored) | Driver Util | Earnings Gini | Batched Win Rate |
 | :--------- | :---------- | :--------------------- | :-------------- | :------------ | :-------------------------- | :---------- | :------------ | :--------------- |
@@ -172,35 +172,33 @@ Evaluated via `pnpm eval` on commit `096b964` (2026-11-06). Both policies run in
 | **RAIN**   | Greedy      | 386.3 ± 14.6           | 34.5%           | 12.5%         | 276.7 s                     | 87.7%       | 0.089         | -                |
 | **RAIN**   | **Batched** | **402.6 ± 13.8**       | **36.0%**       | **18.9%**     | **251.8 s**                 | **87.4%**   | **0.088**     | **97%**          |
 
-> **Sensitivity & Fair Comparison Summary (read against `docs/benchmarks/greedy-vs-batched.md`):**
+> **Sensitivity & Fair Comparison Summary (computed directly by `pnpm eval`):**
 >
-> 1. **Peak Contention:** Under peak demand, Batched Hungarian matching completes **+56.0 [51.2, 60.7] more rides** with a **100% win rate**, more than doubling the share of riders picked up within 5 minutes (9.6% -> 21.9%).
-> 2. **Rain Shock:** In monsoon conditions (reduced vehicle speeds and sudden demand burst), Batched completes **+16.4 [13.3, 19.5] rides** (97% win rate).
-> 3. **Normal Scenario:** In balanced conditions, Batched yields a smaller throughput advantage (+5.4 [3.2, 7.7] rides; completion rates 76.9% vs 77.7%, 77% win rate).
-> 4. **Sensitivity sweep note:** In the 2x driver supply sweep (240 drivers, peak, 10 seeds), Batched still completed **+69.2 to +70.3 more rides** (+3.7% completion rate, 100% win rate) over Greedy in the table; the generated prose in `greedy-vs-batched.md` under section 4 currently overstates oversupply as identical and will be corrected in Phase 7 alongside the ablation script.
+> 1. **Peak Contention:** Batched changes completed rides by **+56.0 [51.2, 60.7]** (**100% win rate**), moving 5-minute pickup share from 9.6% to 21.9%.
+> 2. **Rain Shock:** Batched changes completed rides by **+16.4 [13.3, 19.5]** (**97% win rate**).
+> 3. **Normal Scenario:** Batched changes completed rides by **+5.4 [3.2, 7.7]** (completion rate 76.9% vs 77.7%, **77% win rate**).
+> 4. **2x Driver Supply (Peak, 10 seeds, 2s window):** Even with 240 drivers, Batched differs by **+69.2 [60.0, 77.9] rides** (+3.7% completion rate, **100% win rate**). Driver utilisation is slightly lower under batching across all three scenarios; see Section 4 of the full report.
 
 ### 2. Surge Pricing & Elasticity
 
-Full report: [`docs/benchmarks/peak-with-vs-without-surge.md`](docs/benchmarks/peak-with-vs-without-surge.md). Batched policy, peak scenario, two seeds:
+Full report: [`docs/benchmarks/peak-with-vs-without-surge.md`](docs/benchmarks/peak-with-vs-without-surge.md) (`pnpm eval:surge`, seeds 1..10, batched policy, equalized 120 s patience, commit `7bb8c8c`):
 
-| Seed | Completed rides | Match rate     | Unmatched (incl. abandonments) | Gross revenue            |
-| ---- | --------------- | -------------- | ------------------------------ | ------------------------ |
-| 42   | 606 -> 584      | 32.2% -> 30.8% | 11.4% -> 18.9%                 | $8,584 -> $8,661 (+0.9%) |
-| 100  | 598 -> 605      | 31.8% -> 33.1% | 11.3% -> 19.4%                 | $8,512 -> $8,916 (+4.7%) |
+| Metric                      | No Surge (Mean ± Std) | With Surge (Mean ± Std) | Paired Diff [95% CI]     |
+| :-------------------------- | :-------------------- | :---------------------- | :----------------------- |
+| Completed Rides             | 612.5 ± 13.1          | 614.6 ± 11.7            | +2.1 [-4.2, 7.9]         |
+| Gross Revenue (USD)         | 8,515.16 ± 95.31      | 8,926.17 ± 106.87       | +411.01 [345.67, 480.47] |
+| Surge Abandoned Riders      | 0.0 ± 0.0             | 125.5 ± 12.2            | +125.5 [118.4, 132.7]    |
+| Mean Pickup Wait (censored) | 207.46 ± 4.38 s       | 199.96 ± 3.41 s         | -7.50 [-9.99, -5.41] s   |
 
-Surge did **not** reliably improve fulfilment in these runs: completed rides fell on one seed and rose by 1.2% on the other, while 6.6-8.4% of riders abandoned because of price. Revenue rose modestly. Note: these two-seed runs pre-date the equalized-patience simulator change and are not yet reproduced on the current simulator (Phase 7). Earlier README figures (+27% match rate, +18% supply, +23% revenue) were not backed by any benchmark and were removed.
+Surge increased gross revenue (+$411.01, 100% win rate) and trimmed censored pickup wait (-7.50 s) while ~125.5 riders abandoned due to price elasticity; the completed-rides delta (+2.1 [-4.2, 7.9]) crosses zero, so surge did **not** reliably increase completed trips.
 
-### 3. Trust Rules Engine (Adversarial GPS Ingestion)
+### 3. Trust Rules Engine (Non-Circular Boundary Probes)
 
-Full report: [`docs/benchmarks/trust-anomalies.md`](docs/benchmarks/trust-anomalies.md).
+Full report: [`docs/benchmarks/trust-anomalies.md`](docs/benchmarks/trust-anomalies.md) (`pnpm eval:trust`, commit `7bb8c8c`). Deterministic probes varied around each rule threshold (11 anomaly, 8 benign):
 
-- **Injected Adversarial Anomalies**: 93
-- **True Positives Detected**: 86
-- **False Positives**: 0
-- **Detection Rate**: **92.5%** (target $\ge 90\%$)
-- **False Positive Rate**: **0.0%** (target $\le 5\%$)
-
-_Caveat:_ Injection parameters currently match the rule thresholds (e.g., 42 m/s speed, 500 m teleport), so this benchmark is circular until Phase 7 varies inputs around the thresholds.
+- **True Positives / False Negatives**: 8 / 3 (**72.7%** recall on probes)
+- **True Negatives / False Positives**: 8 / 0 (**0.0%** FPR on probes)
+- **Exposed blind spots**: short-distance high-speed spikes (`dist <= 500 m` gate) and stationary GPS jitter >= 5 m.
 
 ### 4. Load tests: smoke-scale, not a capacity measurement
 

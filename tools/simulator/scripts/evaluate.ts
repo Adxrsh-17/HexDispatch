@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -9,6 +10,12 @@ import type { SimMetrics } from '../src/metrics/collector';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+function getMachineSpec(): string {
+  const cpu = os.cpus()[0]?.model ?? 'unknown CPU';
+  const memGb = (os.totalmem() / 1024 ** 3).toFixed(1);
+  return `${os.type()} ${os.release()} (${os.arch()}), ${cpu}, ${memGb} GB RAM, Node ${process.version}`;
+}
 
 function getGitCommit(): string {
   try {
@@ -353,6 +360,7 @@ export function generateReportMarkdown(
   md += `- **Command:** \`pnpm eval\`\n`;
   md += `- **Git Commit:** \`${gitCommit}\`\n`;
   md += `- **Evaluation Date:** ${gitDate}\n`;
+  md += `- **Machine:** ${getMachineSpec()}\n`;
   md += `- **Seeds Evaluated:** Seeds 1..30 (paired per seed)\n`;
   md += `- **Rider Patience Limit:** 120 s from request\n`;
   md += `- **Batch Window:** 2.0 s (default)\n\n`;
@@ -404,17 +412,35 @@ export function generateReportMarkdown(
   }
 
   md += `\n---\n\n`;
-  md += `## 4. Empirical Findings: Where Batching Helps, Does Nothing, and Hurts\n\n`;
-  md += `### 1. Where Batching Helps\n`;
-  md += `- **High Contention & Driver Shortage (Peak & Rain Scenarios):** Under supply deficit (e.g., Peak with 120 or 60 drivers, Rain during downpour shocks), multiple riders arrive per window competing for scarce available drivers. The Kuhn-Munkres minimum-cost bipartite solver globally optimizes assignment distances. In Peak, Batched consistently completes significantly more rides with higher win rate and reduces average wait times across the entire arrival population.\n`;
-  md += `- **Fairness & Fleet Utilization:** Driver earnings inequality (Gini) and fleet idle times are consistently improved under batching because candidate drivers are assigned globally rather than greedily burning central drivers.\n\n`;
+  md += `## 4. Empirical Findings (Generated from Measured Tables)\n\n`;
+  const getMetric = (scenario: string, name: string): MetricSummary =>
+    evaluations.find((e) => e.scenario === scenario)!.metrics.find((m) => m.name === name)!;
+  const peakComp = getMetric('peak', 'Completed Rides');
+  const peakWait = getMetric('peak', 'Mean Pickup Wait (censored)');
+  const peakUtil = getMetric('peak', 'Driver Utilisation');
+  const peakGini = getMetric('peak', 'Earnings Spread (Gini)');
+  const rainComp = getMetric('rain', 'Completed Rides');
+  const rainUtil = getMetric('rain', 'Driver Utilisation');
+  const normComp = getMetric('normal', 'Completed Rides');
+  const normRate = getMetric('normal', 'Completion Rate');
+  const normUtil = getMetric('normal', 'Driver Utilisation');
+  const sens2x2s = sensitivity.find((p) => p.driverMultiplier === 2 && p.windowSec === 2)!;
+  const sens2x1s = sensitivity.find((p) => p.driverMultiplier === 2 && p.windowSec === 1)!;
+  const sens2x5s = sensitivity.find((p) => p.driverMultiplier === 2 && p.windowSec === 5)!;
+  const sensHalf2s = sensitivity.find((p) => p.driverMultiplier === 0.5 && p.windowSec === 2)!;
 
-  md += `### 2. Where Batching Does Nothing\n`;
-  md += `- **Oversupplied Fleets (2.0x Driver Supply):** When driver supply is abundant (240 drivers in Peak), nearly every ride has an idle driver within immediate radius. The bipartite assignment matrix is sparse and degenerate; Greedy and Batched produce virtually identical completion rates (~90%+) with 0 difference in throughput.\n\n`;
+  md += `### 1. Where Batching Improves Throughput & Pickup Wait\n`;
+  md += `- **Peak Contention (1x, 120 drivers):** Batched changes completed rides by **${fmtDiff(peakComp.diffMean, peakComp.ciLower, peakComp.ciUpper, 1)}** (${(peakComp.winRate * 100).toFixed(0)}% win rate) and mean censored wait by **${fmtDiff(peakWait.diffMean, peakWait.ciLower, peakWait.ciUpper, 1)} s**.\n`;
+  md += `- **Rain Shock:** Batched changes completed rides by **${fmtDiff(rainComp.diffMean, rainComp.ciLower, rainComp.ciUpper, 1)}** (${(rainComp.winRate * 100).toFixed(0)}% win rate).\n`;
+  md += `- **Across Supply Sweep (Peak, 10 seeds):** Even at 0.5x supply (${sensHalf2s.driverCount} drivers, 2s window) the difference is **${fmtDiff(sensHalf2s.diffCompletedMean, sensHalf2s.ciLower, sensHalf2s.ciUpper, 1)} rides** (${(sensHalf2s.winRate * 100).toFixed(0)}% win rate). At 2x supply (${sens2x2s.driverCount} drivers, 2s window), Batched still differs by **${fmtDiff(sens2x2s.diffCompletedMean, sens2x2s.ciLower, sens2x2s.ciUpper, 1)} rides** (${sens2x2s.diffRateMean >= 0 ? '+' : ''}${sens2x2s.diffRateMean.toFixed(1)}% completion rate, ${sens2x2s.diffWaitMean >= 0 ? '+' : ''}${sens2x2s.diffWaitMean.toFixed(1)} s wait diff, ${(sens2x2s.winRate * 100).toFixed(0)}% win rate) — it is **not** negligible in this scenario because peak hotspot demand still creates multi-rider contention within each window.\n\n`;
 
-  md += `### 3. Where Batching Hurts\n`;
-  md += `- **Long Windows with Ample Supply:** When window length is expanded to 5 seconds under abundant driver supply, batching artificially delays riders by holding requests for 5 seconds before dispatching, increasing mean pickup wait times compared to 1-second or 2-second windows without providing any combinatorial advantage.\n`;
-  md += `- **Ultra-Sparse Normal Demand:** In sparse conditions where requests arrive isolated in time, the 2-second window simply adds latency without any paired trade-offs.\n\n`;
+  md += `### 2. Where Gains Are Small or Mixed\n`;
+  md += `- **Normal Scenario:** Completed rides differ by **${fmtDiff(normComp.diffMean, normComp.ciLower, normComp.ciUpper, 1)}** (completion rate ${fmt(normRate.greedyMean, 2)}% vs ${fmt(normRate.batchedMean, 2)}%, ${(normComp.winRate * 100).toFixed(0)}% win rate).\n`;
+  md += `- **Earnings Spread (Peak Gini):** Diff is **${fmtDiff(peakGini.diffMean, peakGini.ciLower, peakGini.ciUpper, 2)} Gini** (${(peakGini.winRate * 100).toFixed(0)}% win rate).\n\n`;
+
+  md += `### 3. Where Batching Does Not Win\n`;
+  md += `- **Driver Utilisation:** Batched has slightly lower mean driver utilisation in all three scenarios: Normal **${fmtDiff(normUtil.diffMean, normUtil.ciLower, normUtil.ciUpper, 2)}%**, Peak **${fmtDiff(peakUtil.diffMean, peakUtil.ciLower, peakUtil.ciUpper, 2)}%**, Rain **${fmtDiff(rainUtil.diffMean, rainUtil.ciLower, rainUtil.ciUpper, 2)}%** (fewer wasted deadhead/re-offer minutes means drivers spend slightly less time occupied per completed ride).\n`;
+  md += `- **Window Length Trade-off at 2x Supply:** Mean wait diff vs greedy is **${sens2x1s.diffWaitMean.toFixed(1)} s** (1s), **${sens2x2s.diffWaitMean.toFixed(1)} s** (2s), and **${sens2x5s.diffWaitMean.toFixed(1)} s** (5s) in the peak sweep; in an actual uncongested live system, a fixed batch window adds up to $W$ seconds of dispatch delay before matching.\n\n`;
 
   md += `---\n\n`;
   md += `## 5. Verification Command\n\n`;
@@ -454,11 +480,28 @@ export function updateReadmeBenchmarkSection(
     benchMd += `| **${sc}** | **Batched** | **${fmt(comp.batchedMean, 1)} ± ${fmt(comp.batchedStd, 1)}** | **${fmt(rate.batchedMean, 1)}%** | **${fmt(share5.batchedMean, 1)}%** | **${fmt(wait.batchedMean, 1)} s** | **${fmt(util.batchedMean, 1)}%** | **${fmt(gini.batchedMean, 3)}** | **${(comp.winRate * 100).toFixed(0)}%** |\n`;
   }
 
-  benchMd += `\n> **Sensitivity & Fair Comparison Summary:**\n`;
-  benchMd += `> 1. **Peak Contention:** Under peak demand, Batched Hungarian matching completes **${fmtDiff(evaluations.find((e) => e.scenario === 'peak')!.metrics.find((m) => m.name === 'Completed Rides')!.diffMean, evaluations.find((e) => e.scenario === 'peak')!.metrics.find((m) => m.name === 'Completed Rides')!.ciLower, evaluations.find((e) => e.scenario === 'peak')!.metrics.find((m) => m.name === 'Completed Rides')!.ciUpper, 1)} more rides** with a **${(evaluations.find((e) => e.scenario === 'peak')!.metrics.find((m) => m.name === 'Completed Rides')!.winRate * 100).toFixed(0)}% win rate**, doubling the share of riders picked up within 5 minutes.\n`;
-  benchMd += `> 2. **Rain Shock:** In monsoon conditions (reduced vehicle speeds and sudden demand burst), Batched completes **${fmtDiff(evaluations.find((e) => e.scenario === 'rain')!.metrics.find((m) => m.name === 'Completed Rides')!.diffMean, evaluations.find((e) => e.scenario === 'rain')!.metrics.find((m) => m.name === 'Completed Rides')!.ciLower, evaluations.find((e) => e.scenario === 'rain')!.metrics.find((m) => m.name === 'Completed Rides')!.ciUpper, 1)} rides**.\n`;
-  benchMd += `> 3. **Normal Scenario:** In balanced conditions, Batched yields a slight throughput advantage (+${fmt(evaluations.find((e) => e.scenario === 'normal')!.metrics.find((m) => m.name === 'Completed Rides')!.diffMean, 1)} rides), with virtually identical completion rates (~74-75%).\n`;
-  benchMd += `> 4. **Where Batching Does Nothing / Hurts:** In oversupplied conditions (2x driver supply: 240 drivers), both policies serve >90% of requests with negligible difference; long 5s windows under high supply add unnecessary wait time without improving match quality.\n`;
+  const peakCompM = evaluations
+    .find((e) => e.scenario === 'peak')!
+    .metrics.find((m) => m.name === 'Completed Rides')!;
+  const peak5m = evaluations
+    .find((e) => e.scenario === 'peak')!
+    .metrics.find((m) => m.name === 'Share Picked Up <= 5 min')!;
+  const rainCompM = evaluations
+    .find((e) => e.scenario === 'rain')!
+    .metrics.find((m) => m.name === 'Completed Rides')!;
+  const normCompM = evaluations
+    .find((e) => e.scenario === 'normal')!
+    .metrics.find((m) => m.name === 'Completed Rides')!;
+  const normRateM = evaluations
+    .find((e) => e.scenario === 'normal')!
+    .metrics.find((m) => m.name === 'Completion Rate')!;
+  const sens2x = sensitivity.find((p) => p.driverMultiplier === 2 && p.windowSec === 2)!;
+
+  benchMd += `\n> **Sensitivity & Fair Comparison Summary (computed directly by \`pnpm eval\`):**\n`;
+  benchMd += `> 1. **Peak Contention:** Batched changes completed rides by **${fmtDiff(peakCompM.diffMean, peakCompM.ciLower, peakCompM.ciUpper, 1)}** (**${(peakCompM.winRate * 100).toFixed(0)}% win rate**), moving 5-minute pickup share from ${fmt(peak5m.greedyMean, 1)}% to ${fmt(peak5m.batchedMean, 1)}%.\n`;
+  benchMd += `> 2. **Rain Shock:** Batched changes completed rides by **${fmtDiff(rainCompM.diffMean, rainCompM.ciLower, rainCompM.ciUpper, 1)}** (**${(rainCompM.winRate * 100).toFixed(0)}% win rate**).\n`;
+  benchMd += `> 3. **Normal Scenario:** Batched changes completed rides by **${fmtDiff(normCompM.diffMean, normCompM.ciLower, normCompM.ciUpper, 1)}** (completion rate ${fmt(normRateM.greedyMean, 1)}% vs ${fmt(normRateM.batchedMean, 1)}%, **${(normCompM.winRate * 100).toFixed(0)}% win rate**).\n`;
+  benchMd += `> 4. **2x Driver Supply (Peak, 10 seeds, 2s window):** Even with ${sens2x.driverCount} drivers, Batched differs by **${fmtDiff(sens2x.diffCompletedMean, sens2x.ciLower, sens2x.ciUpper, 1)} rides** (${sens2x.diffRateMean >= 0 ? '+' : ''}${sens2x.diffRateMean.toFixed(1)}% completion rate, **${(sens2x.winRate * 100).toFixed(0)}% win rate**). Driver utilisation is slightly lower under batching across all three scenarios; see Section 4 of the full report.\n`;
 
   // Replace lines between `### 1. Greedy vs Batched Hungarian Matching` and `### 2. Surge Pricing & Elasticity`
   const startIndex = content.indexOf('### 1. Greedy vs Batched Hungarian Matching');
