@@ -19,5 +19,49 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm format:check
-      # Testcontainers tests use the Docker daemon preinstalled on ubuntu-latest.
-      - run: pnpm test
+      - name: Check Docker availability and pre-pull postgres:16
+        run: |
+          docker info --format 'Docker server {{.ServerVersion}}'
+          docker pull postgres:16
+      - name: Run test suite (including Testcontainers)
+        run: pnpm test -- --reporter=default --reporter=json --outputFile=/tmp/vitest-results.json
+      - name: Report Testcontainers suite status
+        if: always()
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const file = "/tmp/vitest-results.json";
+            if (!fs.existsSync(file)) {
+              console.log("Vitest JSON report not found.");
+              process.exit(0);
+            }
+            const data = JSON.parse(fs.readFileSync(file, "utf8"));
+            const tc = data.testResults.filter((r) => r.name.includes(".testcontainers."));
+            const lines = [
+              "### Test Summary",
+              "",
+              `- Total suites: ${data.numTotalTestSuites}, passed: ${data.numPassedTestSuites}, failed: ${data.numFailedTestSuites}, pending: ${data.numPendingTestSuites}`,
+              `- Total tests: ${data.numTotalTests}, passed: ${data.numPassedTests}, failed: ${data.numFailedTests}, pending/skipped: ${data.numPendingTests}`,
+              "",
+              "### Testcontainers Suites",
+              "",
+              "| Suite | Status | Passed | Skipped | Failed | Duration (ms) |",
+              "| :--- | :--- | ---: | ---: | ---: | ---: |",
+            ];
+            for (const r of tc) {
+              const rel = r.name.replace(process.cwd() + "/", "");
+              const passed = r.assertionResults.filter((a) => a.status === "passed").length;
+              const skipped = r.assertionResults.filter((a) => a.status === "pending" || a.status === "skipped").length;
+              const failed = r.assertionResults.filter((a) => a.status === "failed").length;
+              const status = failed > 0 ? "FAILED" : skipped > 0 && passed === 0 ? "SKIPPED" : "RAN";
+              const ms = Math.round((r.endTime || 0) - (r.startTime || 0));
+              lines.push(`| \`${rel}\` | **${status}** | ${passed} | ${skipped} | ${failed} | ${ms} |`);
+            }
+            const out = lines.join("\n") + "\n";
+            console.log(out);
+            if (process.env.GITHUB_STEP_SUMMARY) {
+              fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, out);
+            }
+          '
+      - name: Run demo verification script
+        run: pnpm demo
