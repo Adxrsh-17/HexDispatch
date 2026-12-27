@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="310" viewBox="0 0 1200 310" role="img" aria-label="HexDispatch end-to-end ride and payment workflow">
+  <defs>
+    <linearGradient id="wf-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#17191D"/>
+      <stop offset="100%" stop-color="#0E1013"/>
+    </linearGradient>
+    <linearGradient id="trace-bar" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="35%" stop-color="#06B6D4"/>
+      <stop offset="65%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+    <marker id="wf-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L10 5 L0 9 z" fill="#71717A"/>
+    </marker>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="1199" height="309" rx="12" fill="url(#wf-bg)" stroke="#2E2E34" stroke-width="1"/>
+
+  <!-- Header -->
+  <rect x="36" y="28" width="6" height="6" rx="1" fill="#22D3EE"/>
+  <text x="50" y="35" fill="#A1A1AA" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.4">END-TO-END RIDE &amp; PAYMENT WORKFLOW</text>
+  <text x="1164" y="35" text-anchor="end" fill="#71717A" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="10">Verified end-to-end on real Postgres 16 + Redis 7 + Redpanda</text>
+
+  <!-- 6 Step Cards (width 172, gap 22 -> start x=36) -->
+  <!-- Step 1 -->
+  <rect x="36" y="64" width="172" height="128" rx="8" fill="#161C26" stroke="#3B82F6" stroke-opacity="0.75" stroke-width="1.2"/>
+  <text x="52" y="88" fill="#93C5FD" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="10" font-weight="700">01 · REQUEST</text>
+  <text x="52" y="112" fill="#FAFAFA" font-family="-apple-system, 'Segoe UI', Inter, sans-serif" font-size="14" font-weight="700">POST /rides</text>
+  <text x="52" y="136" fill="#D4D4D8" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">ACID rides + outbox</text>
+  <text x="52" y="152" fill="#A1A1AA" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">Keyed by H3 res-6</text>
+  <text x="52" y="168" fill="#93C5FD" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">ownerCell partition</text>
+
+  <line x1="208" y1="128" x2="225" y2="128" stroke="#71717A" stroke-width="1.6" marker-end="url(#wf-arrow)"/>
+
+  <!-- Step 2 -->
+  <rect x="230" y="64" width="172" height="128" rx="8" fill="#1B1914" stroke="#F59E0B" stroke-opacity="0.75" stroke-width="1.2"/>
+  <text x="246" y="88" fill="#FCD34D" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="10" font-weight="700">02 · MATCH</text>
+  <text x="246" y="112" fill="#FAFAFA" font-family="-apple-system, 'Segoe UI', Inter, sans-serif" font-size="14" font-weight="700">2 s H3 Window</text>
+  <text x="246" y="136" fill="#D4D4D8" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">1 nearby fetch/region</text>
+  <text x="246" y="152" fill="#A1A1AA" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">Hungarian min-cost</text>
+  <text x="246" y="168" fill="#FCD34D" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">Auto greedy fallback</text>
+
+  <line x1="402" y1="128" x2="419" y2="128" stroke="#71717A" stroke-width="1.6" marker-end="url(#wf-arrow)"/>
+
+  <!-- Step 3 -->
+  <rect x="424" y="64" width="172" height="128" rx="8" fill="#141E22" stroke="#06B6D4" stroke-opacity="0.75" stroke-width="1.2"/>
+  <text x="440" y="88" fill="#67E8F9" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="10" font-weight="700">03 · CLAIM</text>
+  <text x="440" y="112" fill="#FAFAFA" font-family="-apple-system, 'Segoe UI', Inter, sans-serif" font-size="14" font-weight="700">Atomic Offer</text>
+  <text x="440" y="136" fill="#D4D4D8" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">Redis Lua acquire</text>
+  <text x="440" y="152" fill="#A1A1AA" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">WHERE status=PENDING</text>
+  <text x="440" y="168" fill="#67E8F9" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">Dispatch outbox relay</text>
+
+  <line x1="596" y1="128" x2="613" y2="128" stroke="#71717A" stroke-width="1.6" marker-end="url(#wf-arrow)"/>
+
+  <!-- Step 4 -->
+  <rect x="618" y="64" width="172" height="128" rx="8" fill="#181C22" stroke="#818CF8" stroke-opacity="0.75" stroke-width="1.2"/>
+  <text x="634" y="88" fill="#A5B4FC" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="10" font-weight="700">04 · TRIP FSM</text>
+  <text x="634" y="112" fill="#FAFAFA" font-family="-apple-system, 'Segoe UI', Inter, sans-serif" font-size="14" font-weight="700">7-Step Lifecycle</text>
+  <text x="634" y="136" fill="#D4D4D8" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">OFFERED → ASSIGNED</text>
+  <text x="634" y="152" fill="#A1A1AA" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">ARRIVED → IN_PROGRESS</text>
+  <text x="634" y="168" fill="#A5B4FC" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">COMPLETED (+real fare)</text>
+
+  <line x1="790" y1="128" x2="807" y2="128" stroke="#71717A" stroke-width="1.6" marker-end="url(#wf-arrow)"/>
+
+  <!-- Step 5 -->
+  <rect x="812" y="64" width="172" height="128" rx="8" fill="#131E1A" stroke="#10B981" stroke-opacity="0.75" stroke-width="1.2"/>
+  <text x="828" y="88" fill="#6EE7B7" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="10" font-weight="700">05 · SAGA</text>
+  <text x="828" y="112" fill="#FAFAFA" font-family="-apple-system, 'Segoe UI', Inter, sans-serif" font-size="14" font-weight="700">Payment Saga</text>
+  <text x="828" y="136" fill="#D4D4D8" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">1 txn: event + saga</text>
+  <text x="828" y="152" fill="#A1A1AA" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">Idempotent PSP retry</text>
+  <text x="828" y="168" fill="#6EE7B7" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">Monotonic callbacks</text>
+
+  <line x1="984" y1="128" x2="1001" y2="128" stroke="#71717A" stroke-width="1.6" marker-end="url(#wf-arrow)"/>
+
+  <!-- Step 6 -->
+  <rect x="1006" y="64" width="158" height="128" rx="8" fill="#12211B" stroke="#34D399" stroke-opacity="0.85" stroke-width="1.3"/>
+  <text x="1022" y="88" fill="#34D399" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="10" font-weight="700">06 · LEDGER</text>
+  <text x="1022" y="112" fill="#FAFAFA" font-family="-apple-system, 'Segoe UI', Inter, sans-serif" font-size="14" font-weight="700">Double-Entry</text>
+  <text x="1022" y="136" fill="#D4D4D8" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">Append-only entries</text>
+  <text x="1022" y="152" fill="#A1A1AA" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">20% fee / 80% driver</text>
+  <text x="1022" y="168" fill="#34D399" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5">Σ debits ≡ Σ credits</text>
+
+  <!-- Continuous W3C traceparent span bar -->
+  <rect x="36" y="218" width="1128" height="22" rx="11" fill="#181B20" stroke="#2E3540" stroke-width="1"/>
+  <rect x="44" y="226" width="1112" height="6" rx="3" fill="url(#trace-bar)" fill-opacity="0.85"/>
+  <rect x="430" y="217" width="340" height="24" rx="12" fill="#13161B" stroke="#3F4652" stroke-width="1"/>
+  <text x="600" y="232.5" text-anchor="middle" fill="#E4E4E7" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5" font-weight="700" letter-spacing="0.4">SINGLE W3C traceparent · HTTP + KAFKA HEADERS</text>
+
+  <!-- Bottom guarantees row -->
+  <g font-family="ui-monospace, Menlo, Consolas, monospace" font-size="10">
+    <text x="36" y="274" fill="#93C5FD" font-weight="700">● OUTBOX</text>
+    <text x="102" y="274" fill="#71717A">No dual writes (core + dispatch)</text>
+
+    <text x="336" y="274" fill="#67E8F9" font-weight="700">● LUA CLAIMS</text>
+    <text x="426" y="274" fill="#71717A">1/50 parallel winner on Redis 7</text>
+
+    <text x="656" y="274" fill="#FCD34D" font-weight="700">● STALLED SWEEP</text>
+    <text x="768" y="274" fill="#71717A">Retry + expiry + fallback</text>
+
+    <text x="954" y="274" fill="#6EE7B7" font-weight="700">● DLQ</text>
+    <text x="996" y="274" fill="#71717A">Retries + Redpanda DLQ</text>
+  </g>
+</svg>
