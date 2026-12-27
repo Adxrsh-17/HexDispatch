@@ -19,10 +19,12 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm format:check
-      - name: Check Docker availability and pre-pull postgres:16
+      - name: Check Docker availability and pre-pull Testcontainers images
         run: |
           docker info --format 'Docker server {{.ServerVersion}}'
           docker pull postgres:16
+          docker pull redis:7-alpine
+          docker pull docker.redpanda.com/redpandadata/redpanda:v24.2.7
       - name: Run test suite (including Testcontainers)
         run: pnpm test -- --reporter=default --reporter=json --outputFile=/tmp/vitest-results.json
       - name: Report Testcontainers suite status
