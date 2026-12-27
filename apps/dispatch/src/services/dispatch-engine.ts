@@ -46,6 +46,10 @@ export interface DispatchEngineOptions {
   batchSolveBudgetMs?: number;
   /** How long to stay on greedy after a slow or failed solve. Default 10 s. */
   degradeCooldownMs?: number;
+  /** Retries for transient offer-creation failures in greedy mode. Default 3. */
+  maxOfferCreateRetries?: number;
+  /** Base delay between offer-creation retries in ms. Default 20 ms. */
+  offerRetryDelayMs?: number;
   h3MatcherOwnerRes?: number;
   metricsRegistry?: Registry;
   producer?: {
@@ -88,6 +92,8 @@ export class DispatchEngine {
   private matchingTimeoutMs: number;
   private batchSolveBudgetMs: number;
   private degradeCooldownMs: number;
+  private maxOfferCreateRetries: number;
+  private offerRetryDelayMs: number;
   private h3MatcherOwnerRes: number;
   private batchTimer?: NodeJS.Timeout;
   private lastBatchRunMs = Date.now();
@@ -110,6 +116,8 @@ export class DispatchEngine {
     this.matchingTimeoutMs = options.matchingTimeoutMs ?? 60_000;
     this.batchSolveBudgetMs = options.batchSolveBudgetMs ?? 1500;
     this.degradeCooldownMs = options.degradeCooldownMs ?? 10_000;
+    this.maxOfferCreateRetries = options.maxOfferCreateRetries ?? 3;
+    this.offerRetryDelayMs = options.offerRetryDelayMs ?? 20;
     this.h3MatcherOwnerRes = options.h3MatcherOwnerRes ?? 6;
 
     const registry = options.metricsRegistry;
@@ -421,25 +429,39 @@ export class DispatchEngine {
       return false;
     }
 
-    // 4. Create offer for best match
+    // 4. Create offer for best match (with bounded retries on transient failure)
     const assignment = result.assignments[0]!;
-    let offer;
-    try {
-      offer = await this.options.offerManager.createOffer({
-        rideId: ride.rideId,
-        driverId: assignment.driverId,
-        pickup: ride.pickup,
-        dropoff: ride.dropoff,
-        pickupEtaSec: assignment.pickupEtaSec,
-        cost: assignment.cost,
-        policy: this.policyName,
-      });
-    } catch (err) {
-      if (err instanceof RideStateError) {
-        this.dropRide(rideId);
-        return false;
+    let offer: Awaited<ReturnType<OfferManager['createOffer']>> | undefined;
+    let lastError: unknown;
+    for (let attempt = 1; attempt <= this.maxOfferCreateRetries; attempt += 1) {
+      try {
+        offer = await this.options.offerManager.createOffer({
+          rideId: ride.rideId,
+          driverId: assignment.driverId,
+          pickup: ride.pickup,
+          dropoff: ride.dropoff,
+          pickupEtaSec: assignment.pickupEtaSec,
+          cost: assignment.cost,
+          policy: this.policyName,
+        });
+        lastError = undefined;
+        break;
+      } catch (err) {
+        if (err instanceof RideStateError) {
+          this.dropRide(rideId);
+          return false;
+        }
+        lastError = err;
+        logger.warn({ err, rideId, attempt }, 'offer creation failed; retrying');
+        if (attempt < this.maxOfferCreateRetries && this.offerRetryDelayMs > 0) {
+          await new Promise((resolve) => setTimeout(resolve, this.offerRetryDelayMs * attempt));
+        }
       }
-      logger.error({ err, rideId }, 'offer creation failed');
+    }
+
+    if (lastError !== undefined) {
+      logger.error({ err: lastError, rideId }, 'offer creation retries exhausted');
+      await this.handleNoDriverFound(rideId);
       return false;
     }
 
