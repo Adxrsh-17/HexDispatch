@@ -7,6 +7,7 @@ import { DriverClaimService } from './services/driver-claim';
 import { MatchingRegistry } from './services/matching-registry';
 import { OfferManager } from './services/offer-manager';
 import { DispatchEngine } from './services/dispatch-engine';
+import { DispatchOutboxRelay } from './services/outbox-relay';
 import { buildDispatchApp } from './app';
 
 const env = loadServiceEnv('DISPATCH_PORT', 3003);
@@ -39,6 +40,7 @@ const offerManager = new OfferManager({
   redis,
   claimService,
   producer,
+  useOutboxRelay: true,
   coreApiUrl: process.env.CORE_API_URL ?? 'http://localhost:3001',
   gatewayBroadcastUrl: process.env.GATEWAY_URL ?? 'http://localhost:3000',
   redisPubSub: redis,
@@ -104,7 +106,11 @@ const app = await buildDispatchApp({
   logLevel: env.LOG_LEVEL,
 });
 
+const outboxRelay = new DispatchOutboxRelay(db, producer);
+outboxRelay.start(1000);
+
 app.addHook('onClose', async () => {
+  outboxRelay.stop();
   dispatchEngine.stop();
   offerManager.stop();
   await consumer.disconnect().catch(() => {});

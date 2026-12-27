@@ -9,7 +9,7 @@ import {
   type RideMatchedEvent,
 } from '@hexdispatch/contracts';
 import { AppError, createLogger, internalFetch } from '@hexdispatch/shared';
-import { offers, matchDecisions, type Offer } from '../db/schema';
+import { offers, matchDecisions, dispatchOutbox, type Offer } from '../db/schema';
 import type { DriverClaimService } from './driver-claim';
 import { RideStateError, requestTransition } from './core-client';
 
@@ -35,6 +35,8 @@ export interface OfferManagerOptions {
   producer?: {
     publish: (topic: string, key: string, payload: unknown) => Promise<void>;
   };
+  /** When true, events are only persisted to dispatch_outbox for DispatchOutboxRelay to publish. */
+  useOutboxRelay?: boolean;
   coreApiUrl?: string;
   gatewayBroadcastUrl?: string;
   redisPubSub?: Redis;
@@ -395,11 +397,28 @@ export class OfferManager {
   }
 
   private async publishSafely(topic: string, key: string, event: unknown): Promise<void> {
-    if (!this.options.producer) return;
+    const [outboxRow] = await this.options.db
+      .insert(dispatchOutbox)
+      .values({
+        aggregateId: key,
+        topic,
+        key,
+        payload: event,
+        createdAt: new Date(),
+      })
+      .returning();
+
+    if (!this.options.producer || this.options.useOutboxRelay) return;
     try {
       await this.options.producer.publish(topic, key, event);
+      if (outboxRow?.id) {
+        await this.options.db
+          .update(dispatchOutbox)
+          .set({ publishedAt: new Date() })
+          .where(eq(dispatchOutbox.id, outboxRow.id));
+      }
     } catch (err) {
-      logger.error({ err, topic, key }, 'kafka publish failed (informational event dropped)');
+      logger.warn({ err, topic, key }, 'kafka publish failed; event retained in dispatch_outbox');
     }
   }
 
